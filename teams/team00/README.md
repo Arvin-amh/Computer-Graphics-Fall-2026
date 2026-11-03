@@ -7,8 +7,8 @@ This folder belongs to your team alone. Do not change anything outside
 
 | Name | Student ID | GitHub login |
 |---|---|---|
-| آروین امیرحسینی | هنوز وارد نشده | Arvin-amh |
-| پوریا فهیمی | هنوز وارد نشده | هنوز وارد نشده |
+| آروین امیرحسینی | 40231405 | Arvin-amh |
+| پوریا فهیمی | 40231042 | هنوز وارد نشده |
 
 ## Place
 
@@ -51,6 +51,6 @@ python3 tools/citylab.py check team00
 
 Before course submission, replace the temporary team number consistently in
 the folder, JSON, C++ namespace, registration macro and launch command;
-enter both student IDs and Pouria's GitHub login; confirm the official topic
+enter Pouria's GitHub login; confirm the official topic
 and registry entry with the course staff. A GitHub fork has not been created
 by this local setup.
