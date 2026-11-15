@@ -1,0 +1,87 @@
+#pragma once
+#include <citylab/CityLab.h>
+#include <cmath>
+#include <vector>
+
+namespace team17 {
+using namespace citylab;
+constexpr float kPi = 3.14159265358979323846f;
+struct Placement { float x, y, z, yaw; };
+struct MatrixScope {
+    MatrixScope() { glPushMatrix(); }
+    ~MatrixScope() { glPopMatrix(); }
+};
+inline void color(float r,float g,float b) { glColor3f(r,g,b); }
+inline void box(float x,float y,float z,float w,float h,float d) {
+    MatrixScope m; glTranslatef(x,y,z); glScalef(w,h,d); shapes::box(1,1,1);
+}
+inline void face(const std::vector<glm::vec3>& vertices) {
+    const auto n=glm::normalize(glm::cross(vertices[1]-vertices[0],vertices[2]-vertices[0]));
+    glBegin(GL_TRIANGLE_FAN); glNormal3f(n.x,n.y,n.z);
+    for(const auto& v:vertices) glVertex3f(v.x,v.y,v.z);
+    glEnd();
+}
+// Custom closed tapered wing prism: 2 quad caps and 4 side faces.
+inline void wing() {
+    const glm::vec3 a{-0.3f,0,-1.8f}, b{7.5f,0,-4}, c{7.2f,0,-2.7f}, d{0,0,1.8f};
+    const glm::vec3 lift{0,0.22f,0};
+    face({a,b,c,d}); face({d+lift,c+lift,b+lift,a+lift});
+    face({a,a+lift,b+lift,b});face({b,b+lift,c+lift,c});
+    face({c,c+lift,d+lift,d});face({d,d+lift,a+lift,a});
+}
+// Closed curved hangar shell: 16 roof facets + bottom + 2 end caps = 19 faces.
+inline void barrelRoof() {
+    constexpr int n=16;
+    for(int i=0;i<n;++i) {
+        const float a=kPi*i/n,b=kPi*(i+1)/n;
+        face({{std::cos(a),std::sin(a),-1},{std::cos(b),std::sin(b),-1},
+              {std::cos(b),std::sin(b),1},{std::cos(a),std::sin(a),1}});
+    }
+    face({{-1,0,-1},{1,0,-1},{1,0,1},{-1,0,1}});
+    std::vector<glm::vec3> front{{0,0,1}},back{{0,0,-1}};
+    for(int i=0;i<=n;++i) front.push_back({std::cos(kPi*i/n),std::sin(kPi*i/n),1});
+    for(int i=n;i>=0;--i) back.push_back({std::cos(kPi*i/n),std::sin(kPi*i/n),-1});
+    face(front);face(back);
+}
+// Composite authored module, reused 48 times on the terminal alone.
+inline void windowModule() {
+    color(.055f,.22f,.30f);box(0,0,0,2.0f,1.75f,.12f);
+    color(.72f,.82f,.83f);box(-1,0,.09f,.10f,1.95f,.18f);box(1,0,.09f,.10f,1.95f,.18f);
+    box(0,-.92f,.09f,2.1f,.10f,.18f);box(0,.92f,.09f,2.1f,.10f,.18f);
+    box(0,0,.10f,.07f,1.8f,.20f);
+}
+inline void bollard() {
+    color(.14f,.20f,.24f);shapes::cylinder(.14f,.65f,8);
+    color(.93f,.70f,.24f);box(0,.56f,0,.25f,.08f,.25f);
+    color(.70f,.76f,.76f);box(0,.04f,0,.40f,.08f,.40f);
+}
+inline void runwayLamp() {
+    color(.30f,.36f,.39f);shapes::cylinder(.22f,.16f,8);
+    color(.97f,.77f,.22f);box(0,.23f,0,.28f,.14f,.28f);
+    color(.12f,.20f,.22f);box(0,.08f,0,.55f,.08f,.50f);
+}
+inline void bench() {
+    color(.45f,.27f,.14f);box(0,.49f,0,1.8f,.12f,.55f);box(0,.95f,-.26f,1.8f,.60f,.10f);
+    color(.15f,.23f,.27f);box(-.65f,.22f,0,.12f,.44f,.40f);box(.65f,.22f,0,.12f,.44f,.40f);
+}
+// Optional recursive hierarchy: depth 3, 15 branches and 8 low-poly leaf clusters.
+inline void treeBranch(int depth,float length) {
+    color(.35f,.23f,.15f);shapes::cylinder(.07f*length,length,6);
+    if(depth==0) {MatrixScope m;glTranslatef(0,length,0);color(.22f,.43f,.31f);shapes::sphere(.65f*length,6,4);return;}
+    for(int sign:{-1,1}) {MatrixScope m;glTranslatef(0,length,0);glRotatef(sign*29.0f,0,0,1);treeBranch(depth-1,length*.65f);}
+}
+// Optional surface of revolution. Profile radii/heights are explicit data.
+inline void revolvedBeacon() {
+    const glm::vec2 profile[]={{0,0},{.8f,0},{.8f,.25f},{.5f,.5f},{.5f,1.2f},{.75f,1.3f},{.6f,1.6f},{0,1.6f}};
+    constexpr int slices=16;
+    for(int j=0;j<7;++j) for(int i=0;i<slices;++i) {
+        auto p=[](glm::vec2 q,float a){return glm::vec3(q.x*std::cos(a),q.y,-q.x*std::sin(a));};
+        float a=2*kPi*i/slices,b=2*kPi*(i+1)/slices;
+        // Triangles at zero-radius profile endpoints avoid degenerate normals.
+        auto u=p(profile[j],a),v=p(profile[j],b),w=p(profile[j+1],b),t=p(profile[j+1],a);
+        if(profile[j].x==0) face({u,w,t});
+        else if(profile[j+1].x==0) face({u,v,w});
+        else face({u,v,w,t});
+    }
+}
+} // namespace team17

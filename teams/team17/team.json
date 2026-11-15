@@ -1,7 +1,7 @@
 {
-  "id": "team00",
-  "title": "محیط آزمایشی آروین و پوریا",
-  "title_en": "Arvin and Pouria - Local Preview",
+  "id": "team17",
+  "title": "فرودگاه آروین و پوریا",
+  "title_en": "AP Regional Airport",
   "members": [
     {
       "name": "آروین امیرحسینی",
@@ -11,7 +11,8 @@
     {
       "name": "پوریا فهیمی",
       "student_id": "40231042",
-      "github": ""
+      "github": "PouryaFahimi"
     }
-  ]
+  ],
+  "place": "airport"
 }
