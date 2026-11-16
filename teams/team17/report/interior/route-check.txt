@@ -1,0 +1,27 @@
+PASS main entrance feet=0.2
+PASS public hall to stairs feet=0.2
+PASS climb to departures feet=5
+PASS departures circulation feet=5
+PASS security and passport gates feet=5
+PASS secured stair landing feet=5
+PASS descend to boarding feet=0.2
+PASS boarding corridor feet=0.2
+PASS go around gate counter feet=0.2
+PASS boarding stair entrance feet=0.2
+PASS jet bridge feet=1.65
+PASS arrival corridor feet=0.2
+PASS arrival passport opening feet=0.2
+PASS reclaim hall rear aisle feet=0.2
+PASS between carousels feet=0.2
+PASS green customs channel feet=0.2
+PASS public arrivals hall feet=0.2
+PASS arrivals exit feet=0
+PASS step-free lower door feet=0.22
+PASS accessible first ramp flight feet=2.6
+PASS accessible turning landing feet=2.62
+PASS accessible second ramp flight feet=5
+PASS step-free PUBLIC upper landing feet=5
+PASS accessible ramp leads to public side of security
+PASS security boundary blocks non-gate route
+PASS customs boundary blocks non-channel route
+PASS lower public hall cannot bypass departure controls

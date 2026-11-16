@@ -1,7 +1,9 @@
 // Team 17: AP Regional Airport. Phase 1: every object is static.
 #include "AirportServices.h"
+#include "TerminalInterior.h"
 #include <array>
 #include <fstream>
+#include <memory>
 namespace team17 {
 
 constexpr bool kUseDisplayList=true;
@@ -12,6 +14,10 @@ constexpr float kBarrierAngle=58.0f;
 class AirportZone : public Zone {
 public:
     void init(Context& ctx) override {
+        const char* interiorMode=std::getenv("CITYLAB_AIRPORT_INTERIOR");
+        if(interiorMode && std::string(interiorMode)=="1") {
+            interior_=std::make_unique<TerminalInterior>();interior_->init(ctx);return;
+        }
         plot_=ctx.plot();
         // Preserve metre-sized models, arrange their centres from plot dimensions.
         sx_=plot_.width/160.0f; sz_=plot_.depth/100.0f;
@@ -44,7 +50,8 @@ public:
         }
         ctx.log("Team 17 Airport: expanded static Phase 1, six buildings, three aircraft and ground services");
     }
-    void draw(const Context&) const override {
+    void draw(const Context& ctx) const override {
+        if(interior_){interior_->draw(ctx);return;}
         if(kUseDisplayList && !direct_ && !reversed_) glCallList(list_); else drawAirport();
         if(marker_) {
             MatrixScope m;glTranslatef(-28.6832f*sx_,9.63192f,23.7448f*sz_);
@@ -52,12 +59,14 @@ public:
         }
     }
     void onKey(int key) override {
+        if(interior_){interior_->onKey(key);return;}
         if(key=='l') direct_=!direct_;
         if(key=='m') marker_=!marker_;
         if(key=='o') reversed_=!reversed_;
     }
-    void reset() override {direct_=false;marker_=false;reversed_=false;}
+    void reset() override {if(interior_)interior_->reset();direct_=false;marker_=false;reversed_=false;}
 private:
+    std::unique_ptr<TerminalInterior> interior_;
     PlotInfo plot_;float sx_=1,sz_=1;GLuint list_=0;
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
