@@ -1,43 +1,37 @@
-// Compile against the actual CityLab collision engine and the scene's collider data.
+// Native route test using the same colliders registered by the compact terminal.
 #include "TerminalInterior.h"
 #include "engine/Collision.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
-int main() {
-    citylab::CollisionWorld world;world.setBounds(-80,80,-50,50);
-    for(const auto& b:team17::TerminalInterior::collisionLayout(1,1))world.add({b.minimum,b.maximum},"team17");
-    auto walk=[&](glm::vec3 p,float x,float z) {
-        for(int i=0;i<3000;++i){glm::vec2 d{x-p.x,z-p.z};float n=glm::length(d);if(n<.03f)return p;
-            auto next=world.move(p,d*std::min(.10f/n,1.0f));if(glm::length(next-p)<.0001f)return next;p=next;}
-        throw std::runtime_error("route did not converge");
-    };
-    auto reach=[&](glm::vec3 p,float x,float z,const char* name){auto q=walk(p,x,z);if(std::hypot(q.x-x,q.z-z)>.12f)throw std::runtime_error(std::string(name)+" blocked at "+std::to_string(q.x)+","+std::to_string(q.z));std::cout<<"PASS "<<name<<" feet="<<q.y<<"\n";return q;};
-    auto p=reach({0,0,49},0,33,"main entrance");
-    p=reach(p,-48,33,"public hall to stairs");
-    p=reach(p,-48,16,"climb to departures");if(std::abs(p.y-5)>.05f)throw std::runtime_error("stairs did not reach upper floor");
-    p=reach(p,-45,9,"departures circulation");
-    p=reach(p,-45,-12,"security and passport gates");
-    p=reach(p,-56,-12,"secured stair landing");
-    p=reach(p,-56,-26,"descend to boarding");if(p.y>.4f)throw std::runtime_error("boarding descent failed");
-    p=reach(p,-21,-26,"boarding corridor");p=reach(p,-21,-27.5f,"go around gate counter");
-    p=reach(p,-24,-27.5f,"boarding stair entrance");p=reach(p,-24,-34,"jet bridge");
-    if(std::abs(p.y-1.65f)>.05f)throw std::runtime_error("jet bridge not walkable");
-    p=reach({50,.2f,-29},53,-17,"arrival corridor");p=reach(p,53,-13,"arrival passport opening");
-    p=reach(p,30,-13,"reclaim hall rear aisle");p=reach(p,30,6,"between carousels");
-    p=reach(p,29,20,"green customs channel");p=reach(p,32,32,"public arrivals hall");p=reach(p,32,42,"arrivals exit");
-    auto accessible=reach({0,.2f,33},-64,33,"step-free lower door");
-    accessible=reach(accessible,-64,3,"accessible first ramp flight");
-    accessible=reach(accessible,-71,3,"accessible turning landing");
-    accessible=reach(accessible,-71,33,"accessible second ramp flight");
-    accessible=reach(accessible,-56,33,"step-free PUBLIC upper landing");
-    if(std::abs(accessible.y-5)>.05f)throw std::runtime_error("accessible ramp did not reach departures");
-    auto rampDenied=walk(accessible,-56,0);if(rampDenied.z<5.35f)throw std::runtime_error("accessible ramp bypasses security");
-    std::cout<<"PASS accessible ramp leads to public side of security\n";
-    auto denied=walk({0,5,8},0,2);if(denied.z<5.35f)throw std::runtime_error("security boundary can be bypassed");
-    std::cout<<"PASS security boundary blocks non-gate route\n";
-    denied=walk({36,.2f,12},36,18);if(denied.z>14.7f)throw std::runtime_error("customs boundary can be bypassed");
-    std::cout<<"PASS customs boundary blocks non-channel route\n";
-    denied=walk({0,.2f,0},0,-18);if(denied.z < -10.65f)throw std::runtime_error("public hall bypasses departure controls");
-    std::cout<<"PASS lower public hall cannot bypass departure controls\n";
+int main(){
+ citylab::CollisionWorld world;world.setBounds(-80,80,-50,50);
+ for(const auto& b:team17::TerminalInterior::collisionLayout())world.add({b.minimum,b.maximum},"team17");
+ // Express test points in room coordinates; convert to the unchanged plot placement.
+ auto walk=[&](glm::vec3 p,float x,float z){glm::vec2 goal{x-18,z+23};
+  for(int i=0;i<3000;++i){glm::vec2 delta=goal-glm::vec2(p.x,p.z);float len=glm::length(delta);if(len<.03f)return p;
+   auto q=world.move(p,delta*std::min(.05f/len,1.f));if(glm::length(q-p)<.00001f)return q;p=q;}
+  throw std::runtime_error("no convergence");};
+ auto reach=[&](glm::vec3 p,float x,float z,const char* label){auto q=walk(p,x,z);
+  if(std::hypot(q.x-(x-18),q.z-(z+23))>.12f)throw std::runtime_error(std::string(label)+" blocked at room "+std::to_string(q.x+18)+","+std::to_string(q.z-23));
+  std::cout<<"PASS "<<label<<" feet="<<q.y<<"\n";return q;};
+ auto p=reach({-18,0,34},0,7,"original front entrance");
+ p=reach(p,-18,7.65f,"public stair foot");p=reach(p,-18,2.4f,"climb inside original terminal");
+ if(std::abs(p.y-3.51f)>.05f)throw std::runtime_error("upper floor unreachable");
+ p=reach(p,-11,2.4f,"public check-in aisle");p=reach(p,-11,-3.2f,"security and departure passport openings");
+ p=reach(p,-18,-3.2f,"secured descent landing");p=reach(p,-18,-7.7f,"descend inside terminal");
+ if(std::abs(p.y-.3f)>.05f)throw std::runtime_error("descent unreachable");
+ p=reach(p,0,-7.7f,"ground boarding room");p=reach(p,0,-14.0f,"rear door and existing deck");
+ if(std::abs(p.y-1.76f)>.05f)throw std::runtime_error("original deck unreachable");
+ p=reach(p,-20,-14,"walk original concourse");p=reach(p,-20,-21,"walk original gate arm");
+ p=reach({-5,.3f,13},13,-6,"separate arrival entry");p=reach(p,13,-4.3f,"arrival passport opening");
+ p=reach(p,12,-4.3f,"behind baggage belts");p=reach(p,12,1,"between baggage belts");
+ p=reach(p,8,1,"green channel approach");p=reach(p,8,4,"green customs opening");
+ p=reach(p,0,7,"public arrivals hall");p=reach(p,0,10,"original front exit");
+ auto denied=walk({-18,3.51f,25},0,0);if(denied.z<24.3f)throw std::runtime_error("security bypass");
+ std::cout<<"PASS security boundary blocks bypass\n";
+ denied=walk({-6,.3f,24},12,4);if(denied.z>25.3f)throw std::runtime_error("customs bypass");
+ std::cout<<"PASS customs boundary blocks bypass\n";
+ denied=walk({-18,.3f,28},0,-4);if(denied.z<25.7f)throw std::runtime_error("public hall reaches boarding without controls");
+ std::cout<<"PASS lower public hall cannot bypass controls\n";
 }

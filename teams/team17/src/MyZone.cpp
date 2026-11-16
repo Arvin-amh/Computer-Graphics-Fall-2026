@@ -3,7 +3,6 @@
 #include "TerminalInterior.h"
 #include <array>
 #include <fstream>
-#include <memory>
 namespace team17 {
 
 constexpr bool kUseDisplayList=true;
@@ -14,59 +13,40 @@ constexpr float kBarrierAngle=58.0f;
 class AirportZone : public Zone {
 public:
     void init(Context& ctx) override {
-        const char* interiorMode=std::getenv("CITYLAB_AIRPORT_INTERIOR");
-        if(interiorMode && std::string(interiorMode)=="1") {
-            interior_=std::make_unique<TerminalInterior>();interior_->init(ctx);return;
-        }
         plot_=ctx.plot();
         // Preserve metre-sized models, arrange their centres from plot dimensions.
         sx_=plot_.width/160.0f; sz_=plot_.depth/100.0f;
+        interior_.init(ctx);
         int view=0; std::ifstream(ctx.assetPath("assets/report-view.txt")) >> view;
         marker_=view==1; reversed_=view==2; direct_=view==4;
         parentYaw_=view==3?12.0f:kTerminalYaw;
         if(list_) glDeleteLists(list_,1);
         list_=glGenLists(1); glNewList(list_,GL_COMPILE); drawAirport(); glEndList();
         // Walls are solid but entrances and the central gate corridor remain clear.
-        collider(ctx,-18,23,42,17,8,true);
         collider(ctx,66,-26,7,7,16,false);
         collider(ctx,-61,-18,27,23,7,true,18,true);
         collider(ctx,55,-5,26,20,5,true);
         collider(ctx,20,23,23,15,5,true);
         collider(ctx,56,28,26,17,14,true);
-        // East-side stairs provide a walkable route onto the raised boarding deck.
-        auto deck=[&](float x,float z,float w,float d) {
-            ctx.addCollider({(x-w/2)*sx_,1.54f,(z-d/2)*sz_},
-                            {(x+w/2)*sx_,1.76f,(z+d/2)*sz_});
-        };
-        deck(-7.65f,9,68.7f,4);
-        for(int i=0;i<7;++i) {
-            float x=32.3f-i*.9f,h=(i+1)*1.76f/7;
-            ctx.addCollider({(x-.45f)*sx_,0,7.6f*sz_},{(x+.45f)*sx_,h,10.4f*sz_});
-        }
-        for(int i=0;i<3;++i) {
-            float stand=-30+i*25;
-            deck(stand-8,-.65f,2.4f,15.3f);
-            deck(stand-4.7f,-8.3f,6.6f,2.4f);
-        }
         ctx.log("Team 17 Airport: expanded static Phase 1, six buildings, three aircraft and ground services");
     }
     void draw(const Context& ctx) const override {
-        if(interior_){interior_->draw(ctx);return;}
-        if(kUseDisplayList && !direct_ && !reversed_) glCallList(list_); else drawAirport();
+        interior_.lighting(ctx.frame().cameraPosition);
+        if(kUseDisplayList && !direct_ && !reversed_ && cutaway_==0) glCallList(list_); else drawAirport();
         if(marker_) {
             MatrixScope m;glTranslatef(-28.6832f*sx_,9.63192f,23.7448f*sz_);
             glDisable(GL_LIGHTING);color(1,.12f,.30f);shapes::sphere(.20f,12,8);glEnable(GL_LIGHTING);
         }
     }
     void onKey(int key) override {
-        if(interior_){interior_->onKey(key);return;}
+        if(key=='r')cutaway_=(cutaway_+1)%3;
         if(key=='l') direct_=!direct_;
         if(key=='m') marker_=!marker_;
         if(key=='o') reversed_=!reversed_;
     }
-    void reset() override {if(interior_)interior_->reset();direct_=false;marker_=false;reversed_=false;}
+    void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;}
 private:
-    std::unique_ptr<TerminalInterior> interior_;
+    TerminalInterior interior_;int cutaway_=0;
     PlotInfo plot_;float sx_=1,sz_=1;GLuint list_=0;
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
@@ -89,27 +69,35 @@ private:
     }
     void terminal() const {
         // Level 1 building -> Level 2 floor -> Level 3 window module -> glass/frame.
-        color(.87f,.86f,.79f);box(0,.15f,0,41.6f,.3f,16.6f);
-        color(.77f,.81f,.79f);box(0,4,-8.35f,42,8,.3f);
+        color(.30f,.35f,.34f);box(0,.15f,0,41.6f,.3f,16.6f);
+        color(.77f,.81f,.79f);
+        // Preserve the rear facade except two small ground-level doorways.
+        for(auto q:std::array<glm::vec2,3>{{{-21,-2.2f},{2.2f,11.8f},{14.2f,21}}})box((q.x+q.y)/2,4,-8.35f,q.y-q.x,8,.3f);
+        box(0,5.4f,-8.35f,4.4f,5.2f,.3f);box(13,5.4f,-8.35f,2.4f,5.2f,.3f);
         box(-20.85f,4,0,.3f,8,17);box(20.85f,4,0,.3f,8,17);
         facadeWithDoor(42,8,8.35f,3.2f);
         for(int floor=0;floor<2;++floor) {
             MatrixScope level;glTranslatef(0,2+3.6f*floor,0);
             for(int i=0;i<12;++i) for(int side:{-1,1}) {
                 if(floor==0 && side==1 && (i==5 || i==6)) continue; // Clear lobby entrance.
+                if(floor==0 && side==-1 && (i==5 || i==6 || i==9))continue; // Rear boarding / arrival doors.
                 MatrixScope leaf;glTranslatef(-18.7f+i*3.4f,0,side*8.55f);
                 if(side<0) glRotatef(180,0,1,0);
                 windowModule();
             }
-            color(.82f,.84f,.79f);box(0,1.4f,0,42.4f,.22f,17.4f);
+            // Same exterior floor band; the slab inside has actual stair holes.
+            color(.82f,.84f,.79f);box(0,1.4f,8.45f,42.4f,.22f,.5f);box(0,1.4f,-8.45f,42.4f,.22f,.5f);
+            box(-20.95f,1.4f,0,.5f,.22f,16.4f);box(20.95f,1.4f,0,.5f,.22f,16.4f);
         }
-        color(.13f,.31f,.35f);box(0,8.1f,0,44,.4f,19);
-        for(int i=0;i<7;++i) {color(.94f,.63f,.19f);box(-18+i*6,8.6f,0,.20f,.6f,19);}
+        if(cutaway_==0){
+            color(.13f,.31f,.35f);box(0,8.1f,0,44,.4f,19);
+            for(int i=0;i<7;++i) {color(.94f,.63f,.19f);box(-18+i*6,8.6f,0,.20f,.6f,19);}
+        }
         // Human-scale open lobby beneath a cantilever canopy.
         color(.14f,.27f,.31f);box(0,3.3f,10.4f,14,.25f,4);
         for(int sign:{-1,1}) box(sign*6.5f,1.6f,11.4f,.22f,3.2f,.22f);
         door();
-        for(int i=0;i<5;++i) place({-14+i*7.0f,.32f,5,180},[]{bench();});
+        interior_.drawTerminal(cutaway_!=2);
     }
     void door() const {
         MatrixScope m;glTranslatef(-1.4f,1.15f,8.8f);
@@ -318,9 +306,13 @@ private:
         place(at(28,-24,90),[]{serviceTruck(2);});
         place(at(-42,-20),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
+        // Small rear stair meets the existing deck without moving the airport.
+        for(int i=0;i<7;++i){float h=.3f+(i+1)*(1.76f-.3f)/7;
+            color(.65f,.70f,.67f);box(-18*sx_,h/2,(14.3f-i*.6f)*sz_,2.8f,h,.6f);
+        }
         // Landside: original terminal plus CIP lounge and four-storey hotel.
         place(at(-18,23,parentYaw_),[&]{terminal();sign("AP AIRPORT",0,9.1f,9.6f,.21f);});
-        place(at(20,23),[]{cipLounge();});
+        place(at(20,23),[&]{cipLounge(cutaway_==0);interior_.drawCip();});
         place(at(56,28),[]{airportHotel();});
         place({20*sx_,0,13*sz_,0},[]{coveredCorridor(5,3);});
         for(int i=0;i<7;++i) {

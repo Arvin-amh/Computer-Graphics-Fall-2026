@@ -49,7 +49,7 @@ public:
         if(!detail.empty()){MatrixScope m;glTranslatef(0,height*.15f,.071f);text(detail,width*.88f,height*.24f);}
     }
     void signAt(const std::string& title,const std::string& detail,float x,float y,float z,float w=8,float yaw=0) const {
-        MatrixScope m;glTranslatef(x,y,z);glRotatef(yaw,0,1,0);board(title,detail,w,1.3f);
+        MatrixScope m;glTranslatef(x,y,z);glRotatef(yaw,0,1,0);board(title,detail,w,.75f);
     }
     static void bag(float r=.8f,float g=.36f,float b=.17f) {
         color(r,g,b);box(0,.42f,0,.46f,.66f,.32f);

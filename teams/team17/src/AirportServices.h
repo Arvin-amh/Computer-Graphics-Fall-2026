@@ -112,17 +112,18 @@ inline void coveredCorridor(float length,float width=2.4f) {
     }
     for(float z:{-length*.3f,length*.3f}) {color(.50f,.58f,.57f);box(0,.78f,z,.35f,1.55f,.35f);}
 }
-inline void cipLounge() {
-    color(.89f,.86f,.74f);box(0,.15f,0,22.6f,.3f,14.4f);
+inline void cipLounge(bool showRoof=true) {
+    color(.34f,.37f,.33f);box(0,.15f,0,22.6f,.3f,14.4f);
+    color(.89f,.86f,.74f);
     box(-11.35f,2.5f,0,.3f,5,15);box(11.35f,2.5f,0,.3f,5,15);box(0,2.5f,-7.35f,23,5,.3f);
     facadeWithDoor(23,5,7.28f);
     for(int i=0;i<6;++i) {if(i==2 || i==3)continue;MatrixScope m;glTranslatef(-9.2f+i*3.7f,2.2f,7.5f);windowModule();}
-    color(.12f,.30f,.34f);box(0,5.1f,0,25,.35f,17);
-    color(.88f,.65f,.26f);box(0,5.4f,0,25,.15f,17);
+    if(showRoof){color(.12f,.30f,.34f);box(0,5.1f,0,25,.35f,17);
+    color(.88f,.65f,.26f);box(0,5.4f,0,25,.15f,17);}
     color(.17f,.36f,.39f);box(0,3.25f,9.4f,10,.2f,4);
     for(int s:{-1,1}) box(s*4.6f,1.6f,10.2f,.16f,3.2f,.16f);
     sign("CIP",0,5.7f,8.6f,.23f);
-    for(int i=0;i<3;++i) {MatrixScope m;glTranslatef(-7+i*7,0,5);bench();}
+    for(int i=0;i<3;++i) {if(i==1)continue;MatrixScope m;glTranslatef(-7+i*7,0,5);bench();}
 }
 inline void airportHotel() {
     color(.89f,.86f,.76f);box(0,.15f,0,25.6f,.3f,16.2f);

@@ -15,7 +15,7 @@
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "13.0 MB in 41 files (limit 15 MB)"
+      "detail": "11.3 MB in 31 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -27,13 +27,13 @@
       "id": "speed",
       "title": "fast enough",
       "status": "PASS",
-      "detail": "draw() 2.14 ms on average, 4.91 ms at most"
+      "detail": "draw() 2.76 ms on average, 3.79 ms at most"
     },
     {
       "id": "budget",
       "title": "vertex budget",
       "status": "PASS",
-      "detail": "60 623 of 100 000 vertices per frame"
+      "detail": "95 046 of 100 000 vertices per frame"
     },
     {
       "id": "bounds",
@@ -51,13 +51,13 @@
       "id": "lights",
       "title": "lights",
       "status": "PASS",
-      "detail": "4 own lights by day, 4 at night"
+      "detail": "0 own lights by day, 0 at night"
     },
     {
       "id": "textures",
       "title": "textures",
       "status": "PASS",
-      "detail": "1 of 16 textures, 225 colliders"
+      "detail": "1 of 16 textures, 108 colliders"
     },
     {
       "id": "gate",
@@ -73,16 +73,16 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 13671391,
-    "files": 41,
-    "draw_ms_avg": 2.14182777,
-    "draw_ms_max": 4.910625,
-    "update_ms_avg": 6.54222222e-05,
-    "vertices": 60623,
-    "primitives": 15520,
+    "folder_bytes": 11871110,
+    "files": 31,
+    "draw_ms_avg": 2.75672223,
+    "draw_ms_max": 3.790834,
+    "update_ms_avg": 0.000122677778,
+    "vertices": 95046,
+    "primitives": 24989,
     "moving_geometry": false,
-    "lights_day": 4,
-    "lights_night": 4
+    "lights_day": 0,
+    "lights_night": 0
   },
   "screenshots": [
     "build/check/team17/front.png",
