@@ -30,7 +30,7 @@ inline const char* glyph(char c) {
     }
 }
 inline void lettering(const std::string& text,float pixel) {
-    MatrixScope m;glTranslatef(-text.size()*3*pixel,0,0);
+    MatrixScope m;glTranslatef(-static_cast<float>(text.size())*3.0f*pixel,0,0);
     glNormal3f(0,0,1);glBegin(GL_QUADS);
     for(size_t k=0;k<text.size();++k) {
         const char* g=glyph(text[k]);
@@ -43,7 +43,8 @@ inline void lettering(const std::string& text,float pixel) {
     glEnd();
 }
 inline void sign(const std::string& text,float x,float y,float z,float pixel=.16f) {
-    color(.06f,.18f,.23f);box(x,y+.48f,z,text.size()*pixel*6+.7f,1.5f,.16f);
+    const float textHeight=7*pixel;
+    color(.06f,.18f,.23f);box(x,y+textHeight*.5f,z,text.size()*pixel*6+.7f,textHeight+.35f,.16f);
     MatrixScope m;glTranslatef(x,y,z+.09f);color(.97f,.79f,.36f);lettering(text,pixel);
 }
 inline void wheels(float halfWidth,float front,float back) {
@@ -96,6 +97,7 @@ inline void coveredCorridor(float length,float width=2.4f) {
 inline void cipLounge() {
     color(.89f,.86f,.74f);box(0,.15f,0,23,.3f,15);
     box(-11.35f,2.5f,0,.3f,5,15);box(11.35f,2.5f,0,.3f,5,15);box(0,2.5f,-7.35f,23,5,.3f);
+    facadeWithDoor(23,5,7.28f);
     for(int i=0;i<6;++i) {if(i==2 || i==3)continue;MatrixScope m;glTranslatef(-9.2f+i*3.7f,2.2f,7.5f);windowModule();}
     color(.12f,.30f,.34f);box(0,5.1f,0,25,.35f,17);
     color(.88f,.65f,.26f);box(0,5.4f,0,25,.15f,17);
@@ -107,6 +109,8 @@ inline void cipLounge() {
 inline void airportHotel() {
     color(.89f,.86f,.76f);box(0,.15f,0,26,.3f,17);
     box(-12.85f,7.1f,0,.3f,14.2f,17);box(12.85f,7.1f,0,.3f,14.2f,17);
+    facadeWithDoor(26,14.1f,8.3f);
+    box(0,7.05f,-8.3f,26,14.1f,.3f);
     for(int floor=0;floor<4;++floor) {
         MatrixScope level;glTranslatef(0,2+3.3f*floor,0);
         for(int side:{-1,1}) for(int i=0;i<6;++i) {

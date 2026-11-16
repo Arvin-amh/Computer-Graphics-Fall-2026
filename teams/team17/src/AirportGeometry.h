@@ -15,6 +15,15 @@ inline void color(float r,float g,float b) { glColor3f(r,g,b); }
 inline void box(float x,float y,float z,float w,float h,float d) {
     MatrixScope m; glTranslatef(x,y,z); glScalef(w,h,d); shapes::box(1,1,1);
 }
+// Opaque facade behind window modules; keep a genuine central door opening.
+inline void facadeWithDoor(float width,float height,float z,float doorHeight=2.8f) {
+    constexpr float opening=4.4f;
+    const float pier=(width-opening)*.5f;
+    const float offset=(width+opening)*.25f;
+    box(-offset,doorHeight*.5f,z,pier,doorHeight,.30f);
+    box(offset,doorHeight*.5f,z,pier,doorHeight,.30f);
+    box(0,(height+doorHeight)*.5f,z,width,height-doorHeight,.30f);
+}
 inline void face(const std::vector<glm::vec3>& vertices) {
     const auto n=glm::normalize(glm::cross(vertices[1]-vertices[0],vertices[2]-vertices[0]));
     glBegin(GL_TRIANGLE_FAN); glNormal3f(n.x,n.y,n.z);

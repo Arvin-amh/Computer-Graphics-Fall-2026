@@ -23,7 +23,7 @@ public:
         // Walls are solid but entrances and the central gate corridor remain clear.
         collider(ctx,-18,23,42,17,8,true);
         collider(ctx,66,-26,7,7,16,false);
-        collider(ctx,-61,-18,27,23,7,true);
+        collider(ctx,-61,-18,27,23,7,true,18,true);
         collider(ctx,55,-5,26,20,5,true);
         collider(ctx,20,23,23,15,5,true);
         collider(ctx,56,28,26,17,14,true);
@@ -64,14 +64,18 @@ private:
     template<typename F> void place(Placement p,F fn) const {
         MatrixScope m;glTranslatef(p.x,p.y,p.z);glRotatef(p.yaw,0,1,0);fn();
     }
-    void collider(Context& c,float x,float z,float w,float d,float h,bool door) {
+    void collider(Context& c,float x,float z,float w,float d,float h,bool door,
+                  float opening=4.4f,bool rearDoor=false) {
         const float cx=x*sx_,cz=z*sz_;
-        c.addCollider({cx-w/2,0,cz-d/2},{cx+w/2,h,cz-d/2+.3f});
+        if(rearDoor) {
+            c.addCollider({cx-w/2,0,cz-d/2},{cx-opening/2,h,cz-d/2+.3f});
+            c.addCollider({cx+opening/2,0,cz-d/2},{cx+w/2,h,cz-d/2+.3f});
+        } else c.addCollider({cx-w/2,0,cz-d/2},{cx+w/2,h,cz-d/2+.3f});
         c.addCollider({cx-w/2,0,cz-d/2},{cx-w/2+.3f,h,cz+d/2});
         c.addCollider({cx+w/2-.3f,0,cz-d/2},{cx+w/2,h,cz+d/2});
         if(door) {
-            c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx-2.2f,h,cz+d/2});
-            c.addCollider({cx+2.2f,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
+            c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx-opening/2,h,cz+d/2});
+            c.addCollider({cx+opening/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
         } else c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
     }
     void terminal() const {
@@ -79,6 +83,7 @@ private:
         color(.87f,.86f,.79f);box(0,.15f,0,42,.3f,17);
         color(.77f,.81f,.79f);box(0,4,-8.35f,42,8,.3f);
         box(-20.85f,4,0,.3f,8,17);box(20.85f,4,0,.3f,8,17);
+        facadeWithDoor(42,8,8.35f,3.2f);
         for(int floor=0;floor<2;++floor) {
             MatrixScope level;glTranslatef(0,2+3.6f*floor,0);
             for(int i=0;i<12;++i) for(int side:{-1,1}) {
@@ -98,7 +103,7 @@ private:
         for(int i=0;i<5;++i) place({-14+i*7.0f,.32f,5,180},[]{bench();});
     }
     void door() const {
-        MatrixScope m;glTranslatef(-1.6f,1.15f,8.8f);
+        MatrixScope m;glTranslatef(-1.4f,1.15f,8.8f);
         // Local centre at origin; hinge p=(-0.8,0,0).
         glTranslatef(-.8f,0,0); // T(p)
         glRotatef(kDoorAngle,0,1,0); // R
@@ -120,11 +125,26 @@ private:
         color(.09f,.24f,.29f);box(0,1.1f,3.55f,1.3f,2.2f,.12f);
     }
     void hangar() const {
+        // Both ends open: landside maintenance access and a runway-facing exit.
         color(.79f,.81f,.77f);box(0,.15f,0,27,.3f,23);
-        box(-13.3f,3,0,.4f,6,23);box(13.3f,3,0,.4f,6,23);box(0,3,-11.3f,27,6,.4f);
-        {MatrixScope m;glTranslatef(0,6,0);glScalef(13.7f,4,11.7f);color(.34f,.46f,.49f);barrelRoof();}
-        for(int i=0;i<6;++i) {color(.93f,.66f,.22f);box(-11+i*4.4f,6.2f,11.85f,.18f,.4f,.18f);}
-        color(.16f,.28f,.32f);box(-10.0f,2.7f,11.4f,6,5.4f,.25f);box(10.0f,2.7f,11.4f,6,5.4f,.25f);
+        box(-13.3f,3.5f,0,.4f,7,23);box(13.3f,3.5f,0,.4f,7,23);
+        {MatrixScope m;glTranslatef(0,7,0);glScalef(13.7f,4,11.7f);color(.34f,.46f,.49f);barrelRoof();}
+        for(int end:{-1,1}) {
+            color(.79f,.81f,.77f);
+            box(-11.25f,3.3f,end*11.3f,4.5f,6.6f,.4f);
+            box(11.25f,3.3f,end*11.3f,4.5f,6.6f,.4f);
+            box(0,6.8f,end*11.3f,27,.4f,.4f);
+            // Sliding leaves are parked against the jambs; no panel in the gap.
+            for(int side:{-1,1}) {
+                color(.12f,.28f,.34f);box(side*11.2f,3.35f,end*11.6f,3.8f,6.4f,.20f);
+                for(int rib=0;rib<6;++rib) {
+                    color(.47f,.59f,.59f);box(side*11.2f-1.5f+rib*.6f,3.35f,end*11.73f,.05f,6.2f,.04f);
+                }
+            }
+            color(.94f,.67f,.23f);box(0,6.95f,end*11.8f,27,.15f,.22f);
+            for(int i=0;i<5;++i)box(-7+i*3.5f,.315f,end*10.9f,1.8f,.025f,.15f);
+        }
+        place({0,7.4f,-11.95f,180},[]{sign("HANGAR",0,0,0,.18f);});
     }
     void cargo() const {
         color(.79f,.80f,.72f);box(0,.15f,0,26,.3f,20);
@@ -191,8 +211,15 @@ private:
         color(.91f,.91f,.80f);
         for(int i=-6;i<=6;++i)box(i*10*sx_,.065f,-39*sz_,4,.025f,.25f);
         for(int end:{-1,1})for(int i=0;i<5;++i)box(end*67*sx_,.07f,(-43+i*2)*sz_,5,.025f,.8f);
-        for(int side:{-1,1})for(int i=-7;i<=7;++i)
+        for(int side:{-1,1})for(int i=-7;i<=7;++i) {
+            if(side==1 && (i==-7 || i==-6))continue; // Keep hangar exit clear.
             place(at(i*10,-39+side*6.3f),[]{runwayLamp();});
+        }
+        // Direct runway-facing hangar apron and a marked holding line.
+        color(.48f,.55f,.53f);box(-61*sx_,.04f,-30.8f*sz_,20,.08f,6.4f);
+        color(.94f,.76f,.27f);box(-61*sx_,.095f,-30.8f*sz_,.16f,.025f,6);
+        box(-61*sx_,.10f,-31.9f*sz_,18,.025f,.14f);
+        for(int i=0;i<12;++i)box((-69+i*1.4f)*sx_,.10f,-31.5f*sz_,.75f,.025f,.12f);
         // Three distinct parking stands and a continuous taxiway.
         color(.52f,.57f,.55f);box(-7*sx_,.02f,-11*sz_,100,.04f,35);
         color(.45f,.51f,.50f);box(9*sx_,.03f,-27*sz_,100,.06f,9);

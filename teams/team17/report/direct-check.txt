@@ -1,19 +1,19 @@
 [city] 32 plots, 770 lamps, 115 benches and flower beds, 1207 colliders, 1981 chunks
-[city] built in 132 ms
+[city] built in 150 ms
 [team17] Team 17 Airport: expanded static Phase 1, six buildings, three aircraft and ground services
 [team17] running on plot TR-4
 
 CityLab check  team17  plot TR-4
 
   WARN  registered             not in city/registry.json yet; checked on free plot TR-4
-  PASS  folder size            8.1 MB in 20 files (limit 15 MB)
+  PASS  folder size            9.3 MB in 22 files (limit 15 MB)
   PASS  starts and runs        90 frames without exceptions
-  PASS  fast enough            draw() 1.57 ms on average, 1.91 ms at most
-  PASS  vertex budget          70 818 of 100 000 vertices per frame
+  PASS  fast enough            draw() 1.96 ms on average, 2.46 ms at most
+  PASS  vertex budget          75 126 of 100 000 vertices per frame
   PASS  stays inside the plot  every vertex is inside 160 x 100 m, up to 40 m
   INFO  moving geometry        no moving geometry found in one second (colour or texture animation is not detected)
   PASS  lights                 0 own lights by day, 0 at night
-  PASS  textures               0 of 16 textures, 43 colliders
+  PASS  textures               0 of 16 textures, 44 colliders
   PASS  the gate is open       a visitor can walk in through the 10 m gate
   PASS  OpenGL usage           balanced glBegin/glEnd, push/pop and display lists
 
@@ -22,5 +22,5 @@ report: build/check/team17.json
 screenshots: build/check/team17/
 [team17] warning: not in city/registry.json yet; previewing on free plot TR-4
 [city] warning: this driver cannot measure display lists; the city is drawn whole
-2026-11-16 16:26:03.292 citylab[9467:46666227] +[IMKClient subclass]: chose IMKClient_Modern
-2026-11-16 16:26:03.292 citylab[9467:46666227] +[IMKInputSession subclass]: chose IMKInputSession_Modern
+2026-11-16 16:35:48.630 citylab[10296:46677167] +[IMKClient subclass]: chose IMKClient_Modern
+2026-11-16 16:35:48.630 citylab[10296:46677167] +[IMKInputSession subclass]: chose IMKInputSession_Modern
