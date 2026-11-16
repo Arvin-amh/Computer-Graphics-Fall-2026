@@ -1,179 +1,383 @@
 #pragma once
 #include "InteriorProps.h"
 #include <array>
-#include <functional>
+#include <algorithm>
+#include <cmath>
 
 namespace team17 {
-// Compact furnishings inside the EXISTING 42 x 17 m terminal and 23 x 15 m CIP.
-// No replacement plot, aircraft, roof, grass or facade is drawn by this class.
+// One shared model supplies visible structure AND walkable collision geometry.
+// All coordinates are plot-local metres. Front: +z. Aircraft: -z.
 class TerminalInterior {
 public:
-    static constexpr float kGround=.30f,kUpper=3.51f;
-    struct ColliderBox {glm::vec3 minimum,maximum;};
-    void init(Context& ctx) {
-        props_.initFont(ctx);
-        const float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
-        for(const auto& b:collisionLayout())ctx.addCollider({b.minimum.x*sx,b.minimum.y,b.minimum.z*sz},{b.maximum.x*sx,b.maximum.y,b.maximum.z*sz});
+    static constexpr float kGround=.3f,kUpper=4.3f,kFood=8.3f;
+    struct ColliderBox{glm::vec3 minimum,maximum;};
+    struct Part{glm::vec3 p,size,tint;int group,level;bool solid;};
+    struct Flight{float x,z,base;int direction,group,lower;};
+    static std::array<Flight,5> flights(){return {{{-34,30.5f,.3f,-1,0,0},{32,15.3f,.3f,1,0,0},{20,31,4.3f,-1,0,1},{43,32,.3f,-1,1,0},{43,32,4.3f,-1,1,1}}};}
+    static std::vector<glm::vec4> baggageBelts(){
+        std::vector<glm::vec4> runs;
+        for(int i=0;i<6;++i)runs.push_back({-22.4f+i*7,25.3f,1,5.6f});
+        runs.push_back({-4.9f,22.5f,36,1});runs.push_back({-22.4f,19.5f,1,6});runs.push_back({-32.2f,16.5f,20.6f,1});
+        return runs;
     }
-    void lighting(const glm::vec3& eye) const {
-        const bool inside=(eye.x>-39&&eye.x<3&&eye.z>14.5f&&eye.z<31.6f)||(eye.x>8.5f&&eye.x<31.5f&&eye.z>15.5f&&eye.z<30.5f);
-        if(!inside)return;
-        const GLfloat diffuse[]={.35f,.33f,.27f,1},ambient[]={.018f,.018f,.015f,1};
-        const GLfloat pos[4][4]={{-30,2.9f,27,1},{-5,2.9f,20,1},{-19,7.2f,23,1},{20,4.5f,23,1}};
-        for(int i=0;i<4;++i){GLenum id=GL_LIGHT1+i;glEnable(id);glLightfv(id,GL_POSITION,pos[i]);glLightfv(id,GL_DIFFUSE,diffuse);glLightfv(id,GL_AMBIENT,ambient);glLightf(id,GL_LINEAR_ATTENUATION,.05f);glLightf(id,GL_QUADRATIC_ATTENUATION,.025f);}
+    void init(Context& ctx){props_.initFont(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
+        for(const auto& b:collisionLayout())ctx.addCollider({b.minimum.x*sx,b.minimum.y,b.minimum.z*sz},{b.maximum.x*sx,b.maximum.y,b.maximum.z*sz});}
+    void lighting(glm::vec3 eye)const{
+        if(eye.z<14||eye.z>35||eye.x< -40||eye.x>69)return;
+        const GLfloat diff[]={.22f,.23f,.21f,1},ambient[]={.012f,.012f,.010f,1};
+        const GLfloat positions[4][4]={{-15,3.7f,28,1},{0,7.6f,23,1},{0,11.7f,26,1},{54,10.9f,27,1}};
+        for(int i=0;i<4;++i){auto id=GL_LIGHT1+i;glEnable(id);glLightfv(id,GL_POSITION,positions[i]);glLightfv(id,GL_DIFFUSE,diff);glLightfv(id,GL_AMBIENT,ambient);glLightf(id,GL_LINEAR_ATTENUATION,.045f);glLightf(id,GL_QUADRATIC_ATTENUATION,.012f);}}
+    void drawMain(int cut)const{
+        drawParts(0,cut);windows(0,cut);
+        ground();if(cut<3)departures();if(cut<2)foodCourt();
+        for(auto s:flights())if(s.group==0&&(cut<3||s.lower==0))stairRails(s);
+        ceilingStrips(cut);exteriorSigns();
     }
-    void drawTerminal(bool showUpper=true) const {
-        // Both stairs have corresponding holes in these slabs and their colliders.
-        if(showUpper){
-            color(.30f,.35f,.34f);
-            for(const auto& q:upperSlabs())box(q.x,3.40f,q.y,q.z,.22f,q.w);
-            at(0,kUpper,0,[&]{departures();});
+    void drawCip(int cut)const{
+        drawParts(1,cut);windows(1,cut);cipLounge();if(cut<3)cipBusiness();if(cut<2)suites();
+        for(auto s:flights())if(s.group==1&&(cut<3||s.lower==0))stairRails(s);
+    }
+    static glm::vec3 bridgeStart(int i){return {-25.0f+i*25,4.3f,7};}
+    static glm::vec3 bridgeEnd(int i){return {-28.8f+i*25,1.76f,-8.3f};}
+    static std::vector<glm::vec3> spineWalls(){
+        std::vector<glm::vec3> walls;
+        for(auto q:std::array<glm::vec2,4>{{{-28,-26.6f},{-23.4f,-1.6f},{1.6f,23.4f},{26.6f,31}}})walls.push_back({(q.x+q.y)/2,7,q.y-q.x});
+        for(auto q:std::array<glm::vec2,4>{{{-28,-13.4f},{-10.6f,6.6f},{9.4f,26.6f},{29.4f,31}}})walls.push_back({(q.x+q.y)/2,11,q.y-q.x});
+        return walls;
+    }
+    void drawBridges()const{
+        drawParts(2,0);
+        color(.12f,.31f,.36f);box(1.5f,6.55f,9,59,.16f,4);
+        for(auto q:spineWalls())at(q.x,4.3f,q.y,[q]{bridgeWall(q.z);});
+        for(int i=0;i<3;++i){
+            auto a=bridgeStart(i),b=bridgeEnd(i),delta=a-b,mid=(a+b)*.5f;
+            float horizontal=std::hypot(delta.x,delta.z);
+            MatrixScope m;glTranslatef(mid.x,mid.y,mid.z);
+            glRotatef(std::atan2(delta.x,delta.z)*180/kPi,0,1,0);
+            glRotatef(-std::atan2(delta.y,horizontal)*180/kPi,1,0,0);
+            bridge(glm::length(delta),2.8f,0);
         }
-        at(0,kGround,0,[&]{arrivals();});
-        stairs(-18,7.3f,false);stairs(-18,-7.3f,true);
-        ceilingLights();
+        for(int i=0;i<3;++i){float x=-25+i*25;label("A0"+std::to_string(i+1),"AIRCRAFT BRIDGE",x,6.5f,10.8f,4);}
     }
-    void drawCip() const {
-        at(0,kGround,0,[&]{
-            at(-6,0,3,[&]{props_.desk("CIP RECEPTION","AP AIRPORT",3);});
-            for(int i=0;i<4;++i)at(-5+i*3.2f,0,-1,[]{InteriorProps::chair(true);});
-            at(0,0,1,[]{InteriorProps::table();});
-            color(.50f,.41f,.31f);box(-6,.46f,-4,3,.28f,1);box(-6,.92f,-4.45f,3,.8f,.16f);
-            at(6,0,-4,[&]{props_.desk("BUFFET","DRINKS / SNACKS",4);});
-            at(-1,0,-5,[&]{props_.desk("BUSINESS","WI-FI / USB",3);});
-            at(-1,0,-6.9f,[&]{props_.signAt("FLIGHTS","AP101 ON TIME",0,2.7f,0,5);});
-            at(8,0,2,[]{InteriorProps::table();});
-            for(int s:{-1,1})at(8+s,0,2,[]{InteriorProps::chair(true);});
-            color(.65f,.60f,.51f);box(9.2f,1.5f,-1,.12f,3,9);
-            for(int i=0;i<2;++i)at(9.1f,0,-3+i*4,[&,i]{props_.signAt(i?"SHOWER / WC":"MEETING","PRIVATE",0,2.0f,0,2,-90);});
-            at(-9,0,-5,[]{InteriorProps::plant();});
-            at(-5,0,1,[]{InteriorProps::person(1);});
-        });
-    }
-    // Shared with the route test; coordinates here are plot-local, not room-local.
-    static std::vector<ColliderBox> collisionLayout() {
+    static std::vector<ColliderBox> collisionLayout(){
         std::vector<ColliderBox> out;
-        auto local=[&](float x,float y,float z,float w,float h,float d){out.push_back({{x-18-w/2,y-h/2,z+23-d/2},{x-18+w/2,y+h/2,z+23+d/2}});};
-        local(0,.15f,0,41.6f,.3f,16.6f);
-        for(const auto& q:upperSlabs())local(q.x,3.40f,q.y,q.z,.22f,q.w);
-        local(-20.85f,4,0,.3f,8,17);local(20.85f,4,0,.3f,8,17);
-        // Original central front entrance; two rear openings serve gates/arrivals.
-        for(auto q:std::array<glm::vec2,2>{{{-21,-2.2f},{2.2f,21}}})local((q.x+q.y)/2,4,8.35f,q.y-q.x,8,.3f);
-        local(0,5.6f,8.35f,4.4f,4.8f,.3f);
-        for(auto q:std::array<glm::vec2,3>{{{-21,-2.2f},{2.2f,11.8f},{14.2f,21}}})local((q.x+q.y)/2,4,-8.35f,q.y-q.x,8,.3f);
-        local(0,5.4f,-8.35f,4.4f,5.2f,.3f);local(13,5.4f,-8.35f,2.4f,5.2f,.3f);
-        for(int i=0;i<13;++i){float h=(i+1)*(kUpper-kGround)/13;
-            local(-18,kGround+h/2,7.3f-i*.35f,3,h,.35f);
-            local(-18,kGround+h/2,-7.3f+i*.30f,3,h,.30f);
+        for(const auto& p:parts())if(p.solid)out.push_back({p.p-p.size*.5f,p.p+p.size*.5f});
+        // Short AABB floor slices: <=11.55 cm risers, <=5.8 cm surface error.
+        for(int j=0;j<3;++j){auto a=bridgeStart(j),b=bridgeEnd(j),d=b-a;
+            const float halfWidth=1.4f*glm::length(glm::vec2(d.x,d.z))/std::abs(d.z);
+            for(int i=0;i<22;++i){auto p=a+d*((i+.5f)/22);float dz=std::abs(d.z)/22;
+                out.push_back({{p.x-halfWidth,p.y-.20f,p.z-dz/2},{p.x+halfWidth,p.y,p.z+dz/2}});}
+            // Side boxes protect the glass while keeping the centre walking lane clear.
+            glm::vec3 right{std::abs(d.z),0,d.x};right=glm::normalize(right)*1.4f;
+            for(int side:{-1,1})for(int i=0;i<3;++i){auto p=a+d*(i/3.0f)+right*float(side),q=a+d*((i+1)/3.0f)+right*float(side);
+                out.push_back({{std::min(p.x,q.x)-.04f,std::min(p.y,q.y),std::min(p.z,q.z)-.04f},{std::max(p.x,q.x)+.04f,std::max(p.y,q.y)+2.2f,std::max(p.z,q.z)+.04f}});}
         }
-        // Controls only have openings at x=-11; the public stair ends before them.
-        for(float z:{1.0f,-2.7f})for(auto q:std::array<glm::vec2,2>{{{-20.6f,-12.4f},{-9.6f,20.6f}}})local((q.x+q.y)/2,5.2f,z,q.y-q.x,3.4f,.12f);
-        local(3,1.8f,-2.8f,.14f,3,10.6f);local(-8.8f,1.8f,2.5f,23.6f,3,.14f);
-        // Arrival passport and customs openings, separate from public/gate hall.
-        for(auto q:std::array<glm::vec2,2>{{{3,11.6f},{14.4f,20.6f}}})local((q.x+q.y)/2,1.8f,-5.2f,q.y-q.x,3,.12f);
-        for(auto q:std::array<glm::vec2,3>{{{3,6.8f},{9.2f,15.8f},{18.2f,20.6f}}})local((q.x+q.y)/2,1.8f,2.5f,q.y-q.x,3,.12f);
-        for(float x:{8.0f,16.0f})local(x,.8f,-1.3f,5.4f,1,2.4f);
-        for(float x:{-11.0f,-5.0f,1.0f,7.0f,13.0f,18.0f})local(x,kUpper+.55f,5.0f,3.2f,1.1f,1.1f);
-        // Seven steps reach the EXISTING gate deck (top 1.76 m, z=7..11).
-        for(int i=0;i<7;++i){float top=kGround+(i+1)*(1.76f-kGround)/7;local(0,top/2,-8.7f-i*.6f,2.8f,top,.6f);}
-        auto deck=[&](float x,float z,float w,float d){out.push_back({{x-w/2,1.54f,z-d/2},{x+w/2,1.76f,z+d/2}});};
-        deck(-7.65f,9,68.7f,4);
-        for(int i=0;i<7;++i){float x=32.3f-i*.9f,h=(i+1)*1.76f/7;out.push_back({{x-.45f,0,7.6f},{x+.45f,h,10.4f}});}
-        for(int i=0;i<3;++i){float stand=-30+i*25;deck(stand-8,-.65f,2.4f,15.3f);deck(stand-4.7f,-8.3f,6.6f,2.4f);}
-        out.push_back({{8.7f,0,15.8f},{31.3f,.3f,30.2f}}); // existing CIP floor
+        for(float x:{-12.0f,8.0f,28.0f})for(int side:{-1,1})out.push_back({{x+side*1.4f-.04f,4.3f,11},{x+side*1.4f+.04f,6.5f,14.2f}});
+        // Conservative furniture footprints keep walkers off tables and beds.
+        for(float x:{-35.0f,-27.0f,-14.0f,-1.0f,12.0f,28.0f})for(float z:{23.5f,26.5f,29.5f,32.5f})out.push_back({{x-2,8.3f,z-.85f},{x+2,9.8f,z+.85f}});
+        for(int i=0;i<3;++i){float x=50.45f+i*6.9f;out.push_back({{x-.95f,8.3f,21.95f},{x+.95f,9.2f,24.45f}});}
         return out;
     }
 private:
     InteriorProps props_;
-    static std::array<glm::vec4,5> upperSlabs(){return {{{3.3f,0,34.6f,16},{-17.3f,-.3f,6.6f,6.4f},{-17.3f,7.85f,6.6f,.3f},{-17.3f,-7.85f,6.6f,.3f},{-20.3f,0,.6f,16}}};}
-    template<typename F> static void at(float x,float y,float z,F fn){MatrixScope m;glTranslatef(x,y,z);fn();}
+    template<class F>static void at(float x,float y,float z,F fn){MatrixScope m;glTranslatef(x,y,z);fn();}
     void label(const std::string& a,const std::string& b,float x,float y,float z,float w=5,float yaw=0)const{props_.signAt(a,b,x,y,z,w,yaw);}
-    static void stairs(float x,float z,bool reverse) {
-        for(int i=0;i<13;++i){float h=(i+1)*(kUpper-kGround)/13;
-            color(.65f,.68f,.63f);box(x,kGround+h/2,z+(reverse?i*.30f:-i*.35f),3,h,reverse?.30f:.35f);
-            color(.89f,.72f,.28f);box(x,kGround+h+.012f,z+(reverse?i*.30f:-i*.35f),3,.02f,.045f);
+    static int visibleLevel(int cut){return cut<2?2:3-cut;}
+    static const std::vector<Part>& parts(){static const auto all=build();return all;}
+    static std::vector<Part> build(){
+        std::vector<Part> v;int group=0,level=0;
+        const glm::vec3 wall{.76f,.80f,.77f},floor{.29f,.35f,.34f},rail{.21f,.37f,.40f};
+        auto add=[&](float x,float y,float z,float w,float h,float d,glm::vec3 c,bool solid=true){v.push_back({{x,y,z},{w,h,d},c,group,level,solid});};
+        struct Rect{float x0,x1,z0,z1;};
+        auto slab=[&](Rect r,float y,std::vector<Rect> holes){std::vector<Rect> cells{r};
+            for(auto h:holes){std::vector<Rect> next;for(auto a:cells){float l=std::max(a.x0,h.x0),r0=std::min(a.x1,h.x1),n=std::max(a.z0,h.z0),s=std::min(a.z1,h.z1);
+                if(l>=r0||n>=s){next.push_back(a);continue;}
+                if(a.x0<l)next.push_back({a.x0,l,a.z0,a.z1});if(r0<a.x1)next.push_back({r0,a.x1,a.z0,a.z1});
+                if(a.z0<n)next.push_back({l,r0,a.z0,n});if(s<a.z1)next.push_back({l,r0,s,a.z1});}cells=next;}
+            for(auto a:cells)add((a.x0+a.x1)/2,y-.12f,(a.z0+a.z1)/2,a.x1-a.x0,.24f,a.z1-a.z0,floor);};
+        // Segmented wall with a clear opening and an actual lintel at every door.
+        auto wallH=[&](float z,float from,float to,float y,float height,std::vector<glm::vec3> doors){
+            std::sort(doors.begin(),doors.end(),[](auto a,auto b){return a.x<b.x;});float cursor=from;
+            for(auto door:doors){float l=door.x-door.y/2,r=door.x+door.y/2;
+                if(l>cursor)add((cursor+l)/2,y+height/2,z,l-cursor,height,.20f,wall);
+                if(height>door.z)add(door.x,y+(height+door.z)/2,z,door.y,height-door.z,.20f,wall,door.z<2.4f);cursor=r;}
+            if(cursor<to)add((cursor+to)/2,y+height/2,z,to-cursor,height,.20f,wall);};
+        auto wallV=[&](float x,float from,float to,float y,float height,std::vector<glm::vec3> doors){
+            std::sort(doors.begin(),doors.end(),[](auto a,auto b){return a.x<b.x;});float cursor=from;
+            for(auto door:doors){float l=door.x-door.y/2,r=door.x+door.y/2;
+                if(l>cursor)add(x,y+height/2,(cursor+l)/2,.20f,height,l-cursor,wall);
+                if(height>door.z)add(x,y+(height+door.z)/2,door.x,.20f,height-door.z,door.y,wall,door.z<2.4f);cursor=r;}
+            if(cursor<to)add(x,y+height/2,(cursor+to)/2,.20f,height,to-cursor,wall);};
+        for(level=0;level<3;++level){float y=.3f+4*level;
+            std::vector<Rect> holes;
+            if(level==1)holes={{-36.2f,-31.8f,20.75f,30.8f},{30,34,15.05f,25.05f}};
+            if(level==2)holes={{17.8f,22.2f,21.25f,31.3f}};
+            slab({-39.8f,34.8f,14.2f,33.8f},y,holes);
+            wallH(34,-40,35,y,3.82f,level==0?std::vector<glm::vec3>{{-18,5,2.9f},{24,3.4f,2.9f}}:std::vector<glm::vec3>{});
+            wallH(14,-40,35,y,3.82f,level==0?std::vector<glm::vec3>{{26,3,2.8f}}:level==1?std::vector<glm::vec3>{{-12,3,2.8f},{8,3,2.8f},{28,3,2.8f}}:std::vector<glm::vec3>{});
+            wallV(-40,14,34,y,3.82f,level==0?std::vector<glm::vec3>{{16.5f,1.5f,1.95f}}:std::vector<glm::vec3>{});
+            wallV(35,14,34,y,3.82f,{});
+            // Continuous exterior bands, recessed floor edges: no coplanar strips.
+            add(-2.5f,y+3.82f,34.08f,75.4f,.16f,.35f,{.79f,.83f,.79f},false);
+            add(-2.5f,y+3.82f,13.92f,75.4f,.16f,.35f,{.79f,.83f,.79f},false);
         }
-        for(int side:{-1,1})at(x+side*1.55f,2.8f,z+(reverse?1.8f:-2.1f),[reverse]{glRotatef(reverse?-41.7f:35.2f,1,0,0);color(.19f,.32f,.35f);box(0,0,0,.07f,.07f,5.2f);});
+        level=3;add(-2.5f,12.45f,24,77,.3f,22,{.10f,.30f,.35f},false);
+        for(int i=0;i<9;++i)add(-36+i*8,12.83f,24,.16f,.45f,22,{.91f,.63f,.22f},false);
+        level=0;add(-18,3.4f,36,14,.20f,4,{.11f,.31f,.36f},false);
+        for(int s:{-1,1})add(-18+s*6,1.65f,37,.16f,3.3f,.16f,rail);
+        // Ground: publicly accessible west stairs, baggage handling behind check-in.
+        wallV(-28,14.2f,24.3f,.3f,3.7f,{{16.5f,1.5f,1.95f}});
+        wallV(15,14.2f,24.3f,.3f,3.7f,{});
+        std::vector<glm::vec3> bagDoors;
+        for(int i=0;i<6;++i)bagDoors.push_back({-22.4f+i*7,1.4f,1.8f});
+        wallH(24.3f,-28,15,.3f,3.7f,bagDoors);
+        for(int i=0;i<6;++i){float x=-25+i*7;
+            add(x,.88f,27,3.4f,1.16f,1.2f,{.75f,.75f,.66f});
+        }
+        for(auto b:baggageBelts())add(b.x,.90f,b.y,b.z,.30f,b.w,{.15f,.27f,.30f});
+        wallH(18,15,29.9f,.3f,3.7f,{{25,3,2.8f}});
+        wallV(30,18,25.1f,.3f,3.7f,{});
+        wallH(25.8f,15,34.8f,.3f,3.7f,{{20,2.6f,2.8f},{27.2f,2.6f,2.8f}});
+        for(float x:{20.5f,27.2f})add(x,.90f,21.2f,5.6f,1.2f,2.6f,{.23f,.36f,.38f});
+        // L1: public landing -> security -> passport -> secure retail/concourse.
+        level=1;wallV(-27,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f}});wallV(-20,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f}});
+        wallH(16,-19.9f,34.8f,4.3f,3.7f,{{-12,2.6f,2.8f},{8,2.6f,2.8f},{28,2.6f,2.8f}});
+        // A real walk-in shop, with three multi-tier shelves and clear aisles.
+        wallV(-16,22,33.8f,4.3f,3.0f,{});wallV(4,22,33.8f,4.3f,3.0f,{});
+        wallH(22,-16,4,4.3f,3.0f,{{-4,4,2.7f}});
+        for(float x:{-13.0f,-7.0f,-1.0f}){
+            for(float h:{.35f,.95f,1.55f})add(x,4.3f+h,28.2f,1.05f,.12f,5.2f,{.50f,.40f,.28f});
+            for(int side:{-1,1})add(x,5.18f,28.2f+side*2.55f,.10f,1.75f,.10f,rail);
+        }
+        // Raised gate links and segmented concourse: final check before each bay.
+        group=2;
+        add(1.5f,4.18f,9,59,.24f,4,{.49f,.61f,.62f});
+        for(float x:{-12.0f,8.0f,28.0f})add(x,4.18f,12.6f,2.8f,.24f,3.2f,{.49f,.61f,.62f});
+        for(float x:{-6.0f,18.0f})add(x,5.4f,9,.12f,2.2f,4,{.36f,.53f,.57f});
+        for(auto q:spineWalls())add(q.x,4.7f,q.y,q.z,.8f,.08f,{.35f,.56f,.60f});
+        // C I P: ground lounge, first-floor business, upper-floor actual bedrooms.
+        group=1;
+        for(level=0;level<3;++level){float y=.3f+4*level;
+            slab({40.2f,67.8f,20.2f,33.8f},y,level?std::vector<Rect>{{40.8f,45.2f,22.25f,32.3f}}:std::vector<Rect>{});
+            wallH(34,40,68,y,3.82f,level==0?std::vector<glm::vec3>{{54,4.4f,2.9f}}:std::vector<glm::vec3>{});
+            wallH(20,40,68,y,3.82f,{});
+            wallV(40,20,34,y,3.82f,{});wallV(68,20,34,y,3.82f,{});
+        }
+        level=3;add(54,12.45f,27,30,.3f,16,{.12f,.31f,.34f},false);add(54,12.68f,27,30,.14f,16,{.88f,.65f,.26f},false);
+        level=0;add(54,3.5f,36,10,.2f,4,rail,false);
+        level=2;
+        for(float x:{47.0f,53.9f,60.8f})wallV(x,20.2f,27.2f,8.3f,3.7f,{});
+        for(int i=0;i<3;++i){float x=50.45f+i*6.9f;wallH(27.2f,x-3.45f,x+3.45f,8.3f,3.7f,{{x+1.1f,1.8f,2.6f}});}
+        // Stairs are detached from facade walls and use thin risers, not solid wedges.
+        for(auto s:flights()){
+            group=s.group;level=s.lower;
+            for(int i=0;i<20;++i){float top=s.base+(i+1)*.2f;add(s.x,top-.10f,s.z+s.direction*i*.5f,3.6f,.20f,.5f,{.58f,.64f,.62f});}
+            // Upper-level guard rails along both hole edges; landing edge stays open.
+            level=s.lower+1;float a=s.z,b=s.z+s.direction*9.5f,mid=(a+b)/2;
+            for(int side:{-1,1})add(s.x+side*2.1f,s.base+4.65f,mid,.08f,1.3f,10.05f,rail);
+            if(!(s.group==1&&s.lower==0))add(s.x,s.base+4.65f,s.z-s.direction*.3f,4.2f,1.3f,.08f,rail);
+        }
+        // Secure sky bridge into the enlarged CIP business lounge.
+        group=2;level=1;add(37.2f,4.18f,27,5.4f,.24f,3.6f,{.49f,.61f,.62f});
+        return v;
     }
-    void departures() const {
-        for(int i=0;i<6;++i){const float x=i==5?18:-11+i*6;
-            at(x,0,5,[&,i]{
-                props_.desk("CHECK-IN "+std::to_string(i+1),i<3?"ECONOMY":"BUSINESS / PRIORITY",3.2f);
-                color(.18f,.28f,.30f);box(2.0f,.67f,0,.7f,.3f,2.3f);
-                color(.59f,.67f,.64f);box(2.0f,.86f,.7f,.8f,.08f,.6f);
-                at(2,.88f,-.3f,[]{InteriorProps::bag(.23f,.39f,.48f);});
-                at(0,0,-1.2f,[]{InteriorProps::person(0);});
-                at(0,0,2,[]{InteriorProps::queue(1.4f,2.5f);});
+    static void drawParts(int group,int cut){for(const auto& p:parts()){
+        if(p.group!=group)continue;if(p.level==3){if(cut)continue;}else if(p.level>visibleLevel(cut))continue;
+        color(p.tint.x,p.tint.y,p.tint.z);box(p.p.x,p.p.y,p.p.z,p.size.x,p.size.y,p.size.z);
+        if(p.tint.x==.29f&&p.size.y==.24f){
+            float x0=p.p.x-p.size.x/2,x1=p.p.x+p.size.x/2,z0=p.p.z-p.size.z/2,z1=p.p.z+p.size.z/2,y=p.p.y+.132f;
+            color(.23f,.28f,.28f);glNormal3f(0,1,0);glBegin(GL_QUADS);
+            for(float x=std::ceil(x0/4)*4;x<x1-.02f;x+=4){glVertex3f(x,y,z0);glVertex3f(x+.018f,y,z0);glVertex3f(x+.018f,y,z1);glVertex3f(x,y,z1);}
+            for(float z=std::ceil(z0/4)*4;z<z1-.02f;z+=4){glVertex3f(x0,y,z);glVertex3f(x1,y,z);glVertex3f(x1,y,z+.018f);glVertex3f(x0,y,z+.018f);}glEnd();
+        }
+    }}
+    static void windows(int group,int cut){int max=visibleLevel(cut);
+        for(int f=0;f<=max;++f){MatrixScope floorFrame;glTranslatef(0,4.0f*f,0);
+            for(int side:{-1,1}){
+                if(group==0)for(int i=0;i<10;++i){float x=-34+i*7;
+                    if(f==0&&side==1&&(i==2||i==8))continue;
+                    if(f==1&&side==-1&&(i==3||i==6||i==9))continue;
+                    MatrixScope module;glTranslatef(x,2.2f,side==1?34.16f:13.84f);if(side<0)glRotatef(180,0,1,0);windowModule();
+                }
+                else for(int i=0;i<4;++i){if(f==0&&side==1&&(i==1||i==2))continue;MatrixScope module;glTranslatef(44+i*7,2.2f,side==1?34.16f:19.84f);if(side<0)glRotatef(180,0,1,0);windowModule();}
+            }
+        }
+    }
+    static void ceilingStrips(int cut){
+        glPushAttrib(GL_LIGHTING_BIT|GL_CURRENT_BIT);const GLfloat glow[]={.40f,.39f,.28f,1};glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,glow);
+        color(.82f,.82f,.68f);for(int level=0;level<=visibleLevel(cut);++level)for(float x:{-26.0f,-8.0f,10.0f,28.0f})for(float z:{20.0f,30.0f})box(x,3.96f+4*level,z,5,.06f,.12f);
+        glPopAttrib();
+    }
+    static void stairRails(Flight s){
+        for(int side:{-1,1}){
+            MatrixScope m;glTranslatef(s.x+side*1.9f,s.base+2.95f,s.z+s.direction*4.75f);
+            glRotatef(s.direction>0?-21.8f:21.8f,1,0,0);color(.19f,.34f,.38f);box(0,0,0,.07f,.07f,10.8f);
+        }
+        for(int i=0;i<20;++i){color(.89f,.71f,.25f);box(s.x,s.base+(i+1)*.2f+.012f,s.z+s.direction*i*.5f,3.6f,.02f,.045f);}
+    }
+    // Draw signs and arrowheads ABOVE their route; never across a doorway at eye level.
+    static void arrow(float x,float y,float z,float yaw,glm::vec3 c,float length=1.5f){
+        MatrixScope m;glTranslatef(x,y,z);glRotatef(yaw,0,1,0);glDisable(GL_LIGHTING);color(c.x,c.y,c.z);
+        box(0,0,0,.16f,.015f,length);glNormal3f(0,1,0);glBegin(GL_TRIANGLES);glVertex3f(0,.018f,-length*.9f);glVertex3f(-.48f,.018f,-length*.3f);glVertex3f(.48f,.018f,-length*.3f);glEnd();glEnable(GL_LIGHTING);
+    }
+    void ground()const{
+        for(int i=0;i<6;++i){float x=-25+i*7;
+            at(x,.3f,27,[&,i]{
+                color(.32f,.24f,.17f);box(0,1.23f,0,3.55f,.10f,1.3f);at(-.9f,1.28f,0,[]{InteriorProps::monitor();});
+                color(.14f,.27f,.30f);box(.9f,1.3f,.15f,.45f,.06f,.35f);
+                label("CHECK-IN "+std::to_string(i+1),i<3?"ECONOMY":"BUSINESS / PRIORITY",0,2.1f,-.1f,4.5f);
+                at(0,0,3.2f,[]{InteriorProps::queue(3.4f,4);});
+                if(i%2==0)at(0,0,-1.4f,[]{InteriorProps::person(0);});
+            });
+            at(x+2.6f,1.06f,26,[i]{InteriorProps::bag(.18f+i*.06f,.32f,.43f);});
+            for(float z:{26.5f,24.5f})arrow(x+2.6f,1.07f,z,0,{.96f,.72f,.18f},.6f);
+            arrow(x+2.6f,1.07f,22.5f,i==0?0:90,{.96f,.72f,.18f},.6f);
+        }
+        for(float x:{-24.0f,-30.0f,-37.0f})arrow(x,1.07f,16.5f,90,{.96f,.72f,.18f},.8f);
+        for(float x:{-32.5f,-41.8f})at(x,1.06f,16.5f,[]{InteriorProps::bag(.74f,.32f,.16f);});
+        label("BAGGAGE HANDLING","BELTS TO AIRSIDE",-12,3.3f,24.4f,9);
+        at(-29,.3f,32,[&]{props_.desk("INFORMATION","DEPARTURES LEFT / ARRIVALS RIGHT",3);});
+        for(int i=0;i<2;++i)at(6+i*4,.3f,32,[&]{color(.58f,.65f,.64f);box(0,.7f,0,.65f,1.4f,.6f);at(0,1.25f,0,[]{InteriorProps::monitor();});label("SELF CHECK-IN","BAG DROP",0,1.95f,0,3);});
+        label("DEPARTURES","CHECK-IN THEN WEST STAIRS",-18,3.3f,33.2f,10);
+        label("TO SECURITY - LEVEL 1","PUBLIC STAIR - CLEAR LANDING",-34,3.15f,31.8f,7);
+        for(float x:{-18.0f,-25.0f,-31.0f})arrow(x,.325f,32,90,{.96f,.69f,.13f});
+        for(float z:{30.0f,27.0f,24.0f})arrow(-30,.325f,z,0,{.96f,.69f,.13f});
+        label("ARRIVAL PASSPORT","ALL PASSPORTS / E-GATE",25,3.2f,17.8f,7,180);
+        at(29,.3f,16.6f,[&]{props_.desk("PASSPORT","ARRIVALS",2.5f);});
+        for(int i=0;i<2;++i)at(20.5f+i*7,.3f,21.2f,[&,i]{carousel(i+1);});
+        label("NOTHING TO DECLARE","GREEN CHANNEL",20,3.2f,25.6f,6,180);
+        label("GOODS TO DECLARE","RED CHANNEL",27.2f,3.2f,25.6f,6,180);
+        for(auto p:std::array<glm::vec3,7>{{{32,15,90},{25,16,180},{24,19,180},{24,24,90},{20,25,180},{20,28,-90},{24,30,180}}})arrow(p.x,.325f,p.y,p.z,{.15f,.75f,.58f});
+        arrow(27.5f,.325f,24,180,{.85f,.25f,.18f});
+        at(19,.3f,31,[&]{props_.desk("CAR RENTAL","TAXI / BUS / CIP",3);});
+        label("ARRIVALS EXIT","MEETING / GROUND TRANSPORT",24,3.2f,33.7f,7,180);
+        at(30,.3f,31,[]{InteriorProps::trolley();});
+        at(13,.3f,32,[]{InteriorProps::plant();});
+        at(-37,.3f,32,[]{InteriorProps::bin();});
+    }
+    void departures()const{
+        // Both detector and document reader face east, matching the west-to-east path.
+        label("SECURITY SCREENING","BOARDING PASS REQUIRED",-27,7.2f,18,7,-90);
+        at(-25.8f,4.3f,18,[]{glRotatef(-90,0,1,0);
+            color(.60f,.68f,.67f);box(-.95f,1.15f,0,.12f,2.3f,.5f);box(.95f,1.15f,0,.12f,2.3f,.5f);box(0,2.35f,0,2,.15f,.5f);
+            color(.16f,.27f,.30f);box(2.8f,.7f,0,1.2f,.30f,3.2f);box(2.8f,1.4f,-.5f,1.3f,1.1f,1.3f);
+            color(.73f,.78f,.73f);box(2.8f,.9f,.8f,.7f,.08f,.55f);
+        });
+        label("PASSPORT CONTROL","ALL PASSPORTS / CITIZENS",-20,7.2f,18,7,-90);
+        at(-22,4.3f,21,[&]{props_.desk("PASSPORT","DOCUMENT READER",2.5f);});
+        at(-24,4.3f,15.3f,[]{InteriorProps::person(0);});
+        label("DUTY FREE","WALK-IN SHOP / CHECKOUT",-4,7.2f,21.9f,10,180);
+        for(float x:{-13.0f,-7.0f,-1.0f})for(int row=0;row<3;++row)for(int i=0;i<3;++i){
+            color(.26f+i*.16f,.35f+row*.08f,.49f);box(x,4.3f+.60f+row*.60f,26.4f+i*1.8f,.50f,.35f,.45f);
+        }
+        at(1,4.3f,24,[&]{glRotatef(180,0,1,0);props_.desk("CHECKOUT","PAY HERE",2.4f);});
+        for(int i=0;i<3;++i){float x=-12+i*20;
+            at(x-2.4f,4.3f,17.8f,[&,i]{props_.desk("GATE A0"+std::to_string(i+1),"FINAL DOCUMENT CHECK",2.2f);});
+            for(int side:{-1,1}){color(.24f,.45f,.47f);box(x+side*1.25f,5.15f,16,.14f,1.7f,.6f);color(.20f,.80f,.43f);box(x+side*1.25f,6.05f,16,.16f,.10f,.15f);}
+            label("A0"+std::to_string(i+1),"BOARDING / SCAN PASS",x,7.2f,16.15f,5);
+            for(int j=0;j<3;++j)at(x-4+j*1.3f,4.3f,20.2f,[]{InteriorProps::chair();});
+            arrow(x,4.325f,18.8f,0,{.20f,.65f,.96f});
+        }
+        for(float x:{-33.0f,-30.0f,-24.0f,-17.0f,-9.0f,0.0f,9.0f,18.0f})arrow(x,4.325f,18, -90,{.20f,.65f,.96f});
+        for(float z:{20.0f,23.0f,27.0f,30.0f})arrow(16,4.325f,z,180,{.96f,.69f,.13f});
+        label("FOOD COURT - LEVEL 2","EAST STAIR / TABLES / CAFE",20,7.2f,32.5f,9);
+        label("ARRIVALS DOWN","PASSPORT / BAGGAGE / CUSTOMS",32,7.2f,26.2f,8,-90);
+        arrow(28,4.325f,26, -90,{.15f,.75f,.58f});
+    }
+    static void diningChair(){
+        color(.13f,.28f,.36f);box(0,.46f,0,.64f,.18f,.62f);box(0,.91f,-.27f,.64f,.82f,.14f);
+        color(.56f,.60f,.59f);box(0,.21f,0,.12f,.42f,.48f);
+    }
+    void foodCourt()const{
+        const char* names[]={"COFFEE HOUSE","BAKERY","WORLD KITCHEN","FAST FOOD"};
+        for(int i=0;i<4;++i){float x=-28+i*13;
+            at(x,8.3f,18.1f,[&,i]{
+                color(.55f,.38f,.22f);box(0,.65f,1.5f,8,1.3f,1.1f);box(0,1.1f,-2,8,.25f,.8f);
+                color(.70f,.72f,.65f);box(-4,1.4f,0,.12f,2.8f,4);box(4,1.4f,0,.12f,2.8f,4);
+                label(names[i],"ORDER LEFT / PICKUP RIGHT",0,2.6f,-1.9f,8);
+                for(int k=0;k<3;++k){color(.80f,.57f,.29f);box(-2+k*2,1.42f,1.5f,.6f,.25f,.45f);}
+                if(i==0){color(.18f,.26f,.27f);box(-2,1.65f,-2,1.1f,1.0f,.7f);}
             });
         }
-        for(int i=0;i<2;++i)at(9+i*3,0,2.4f,[&]{color(.58f,.64f,.64f);box(0,.65f,0,.5f,1.3f,.5f);at(0,1.2f,0,[]{InteriorProps::monitor();});});
-        label("SELF CHECK-IN","BAG DROP / OVERSIZED",15,2.8f,2.5f,7);
-        label("SECURITY","BOARDING PASS",-11,2.8f,1.4f,5);
-        for(float z:{1.0f,-2.7f}){
-            color(.47f,.58f,.58f);box(-16.5f,1.5f,z,8.2f,3,.10f);box(5.5f,1.5f,z,30.2f,3,.10f);
+        for(float x:{-35.0f,-27.0f,-14.0f,-1.0f,12.0f,28.0f})for(float z:{23.5f,26.5f,29.5f,32.5f})at(x,8.3f,z,[]{
+            color(.55f,.38f,.22f);box(0,.76f,0,2.2f,.12f,1.4f);color(.45f,.53f,.53f);box(0,.36f,0,.12f,.72f,.12f);
+            for(int side:{-1,1}){at(side*1.45f,0,0,[side]{glRotatef(side*90.0f,0,1,0);diningChair();});}
+        });
+        label("FOOD COURT / CAFE","SEATING / CHARGING / WI-FI",-7,11.4f,32.7f,13);
+        label("DOWN TO BOARDING","GATES A01 A02 A03",20,11.4f,20.4f,8);
+        for(float x:{-27.0f,-14.0f,0.0f,12.0f})arrow(x,8.325f,22,-90,{.20f,.65f,.96f});
+        at(31,8.3f,30,[]{InteriorProps::bin(1);});at(-37,8.3f,31,[]{InteriorProps::plant();});
+    }
+    void cipLounge()const{
+        at(49,.3f,30,[&]{props_.desk("CIP RECEPTION","LOUNGE / BUSINESS / SUITES",3.5f);});
+        for(int i=0;i<4;++i)at(49+i*4,.3f,24,[]{InteriorProps::chair(true);});
+        at(56,.3f,26,[]{InteriorProps::table();});
+        at(62,.3f,30,[&]{props_.desk("BUFFET","DRINKS / SNACKS",4.5f);});
+        label("CIP LOUNGE","RECEPTION / UPPER SUITES",54,3.5f,33.1f,9);
+        label("UPSTAIRS","BUSINESS L1 / SUITES L2",43,3.4f,33,6);
+        for(float z:{31.0f,28.0f,25.0f})arrow(47,.325f,z,0,{.96f,.69f,.13f});
+        at(65,.3f,22,[]{InteriorProps::plant();});
+    }
+    void cipBusiness()const{
+        for(int i=0;i<2;++i)at(51+i*7,4.3f,23,[&]{props_.desk("BUSINESS","WI-FI / CHARGING",3.5f);});
+        at(62,4.3f,30,[]{InteriorProps::table();at(-1.3f,0,0,[]{InteriorProps::chair(true);});at(1.3f,0,0,[]{InteriorProps::chair(true);});});
+        label("MEETING LOUNGE","CIP BUSINESS FLOOR",60,7.2f,32.5f,8);
+        label("SUITES UPSTAIRS","301 / 302 / 303",43,7.2f,33,6);
+        label("RECEPTION DOWNSTAIRS","GROUND FLOOR EXIT",47,7.2f,32.8f,7);
+    }
+    void suites()const{
+        for(int i=0;i<3;++i){float x=50.45f+i*6.9f;
+            at(x,8.3f,23.2f,[]{
+                color(.40f,.29f,.20f);box(0,.25f,0,1.9f,.5f,2.5f);box(0,.8f,-1.28f,2,.9f,.12f);
+                color(.88f,.86f,.74f);box(0,.58f,0,1.8f,.22f,2.35f);
+                color(.18f,.40f,.48f);box(0,.72f,.45f,1.82f,.05f,1.35f);
+                color(.94f,.93f,.85f);box(0,.78f,-.75f,1.35f,.16f,.45f);
+                color(.52f,.37f,.23f);box(-1.5f,.4f,-.8f,.65f,.8f,.65f);box(2,1.0f,-1,1,2,.65f);
+                box(0,.75f,2.3f,1.5f,.10f,.65f);
+            });
+            label("SUITE "+std::to_string(301+i),"BEDROOM / REST",x+1.1f,11.3f,27.62f,4);
+            // Open door on a real hinge; the clear doorway remains walkable.
+            at(x+.95f,9.55f,27.6f,[]{
+                // Door centre coordinates: hinge p=(-.75,0,0), T(p) R T(-p).
+                glTranslatef(-.75f,0,0);glRotatef(75,0,1,0);glTranslatef(.75f,0,0);
+                color(.45f,.31f,.19f);box(0,0,0,1.5f,2.5f,.08f);
+            });
         }
-        // Compact walk-through detector and scanner, no temporal animation.
-        color(.56f,.65f,.64f);box(-11.9f,1.1f,-.1f,.12f,2.2f,.4f);box(-10.1f,1.1f,-.1f,.12f,2.2f,.4f);box(-11,2.25f,-.1f,1.9f,.15f,.4f);
-        color(.14f,.26f,.30f);box(-8.1f,.6f,-.4f,1.2f,.3f,2.3f);box(-8.1f,1.15f,-.8f,1.3f,.8f,1.1f);
-        color(.72f,.77f,.74f);box(-8.1f,.8f,.3f,.65f,.08f,.5f);
-        at(-13.5f,0,-.2f,[]{InteriorProps::person(0);});
-        label("PASSPORT CONTROL","ALL PASSPORTS / E-GATE",-11,2.8f,-2.2f,7);
-        at(-8,0,-3.3f,[&]{props_.desk("PASSPORT","DOCUMENT READER",2.1f);});
-        at(-13.3f,0,-3.3f,[]{InteriorProps::person(0);});
-        at(-11,0,-6,[&]{shelf("DUTY FREE");});
-        const char* food[]={"COFFEE","BAKERY","FAST FOOD","WORLD FOOD"};
-        for(int i=0;i<4;++i)at(-3+i*6,0,-6,[&,i]{props_.desk(food[i],"ORDER / PICKUP",3.2f);});
-        for(int i=0;i<2;++i)at(3+i*7,0,-3.8f,[]{InteriorProps::table();at(-1,0,0,[]{InteriorProps::chair();});});
-        label("BOARDING A01-A03","WEST STAIRS DOWN",-18,2.7f,-2.6f,5);
-        at(18,0,-3.6f,[]{InteriorProps::bin();});
+        label("CIP AIRPORT SUITES","QUIET FLOOR / 301-303",57,11.4f,32.8f,10);
+        for(float x:{48.0f,55.0f,62.0f})arrow(x,8.325f,30,-90,{.96f,.69f,.13f});
     }
-    void arrivals() const {
-        at(-4,0,5.2f,[&]{props_.desk("INFORMATION","AP INTERNATIONAL",3);});
-        label("DEPARTURES","WEST STAIRS / CHECK-IN",-13,2.0f,6.0f,7);
-        label("ARRIVALS / FLIGHTS","AP101 12:40 / AP208 13:15",5,2.0f,6.8f,8);
-        at(15,0,5.5f,[&]{props_.desk("CAR RENTAL","TAXI / BUS / HOTEL",4);});
-        at(9,0,6,[&]{props_.desk("CAFE","COFFEE",2.5f);});
-        for(int i=0;i<2;++i)at(-11+i*3,0,5,[&]{color(.48f,.59f,.60f);box(0,.7f,0,.65f,1.4f,.6f);at(0,1.2f,0,[]{InteriorProps::monitor();});});
-        label("ATM / EXCHANGE","PUBLIC HALL",-10,1.9f,4.9f,5);
-        at(0,0,6.2f,[]{InteriorProps::person(2,true);});
-        at(-15,0,5,[]{InteriorProps::plant();});
-        color(.60f,.68f,.65f);box(3,1.5f,-2.8f,.14f,3,10.6f);box(-8.8f,1.5f,2.5f,23.6f,3,.14f);
-        // Ground west boarding room: rear door reaches the original exterior gates.
-        at(-6,0,-6,[&]{props_.desk("GATES A01-A03","EXISTING APRON BRIDGES",3);});
-        for(int i=0;i<4;++i)at(-12+i*2,0,-3.5f,[]{InteriorProps::chair();});
-        label("BOARDING EXIT","FOLLOW REAR STEPS",0,2.2f,-7.8f,4);
-        at(-9,0,-4.8f,[]{InteriorProps::person(1,true);});
-        // Ground east arrivals: rear entry, passport, belts and customs.
-        for(auto q:std::array<glm::vec2,2>{{{3,11.6f},{14.4f,20.6f}}}){color(.57f,.66f,.63f);box((q.x+q.y)/2,1.5f,-5.2f,q.y-q.x,3,.12f);}
-        at(16,0,-6.6f,[&]{props_.desk("ARRIVAL PASSPORT","DOCUMENT READER",2.7f);});
-        label("PASSPORT","ARRIVALS",13,1.6f,-5.6f,3.5f);
-        for(int i=0;i<2;++i)at(8+i*8,0,-1.3f,[&,i]{carousel(i+1);});
-        for(auto q:std::array<glm::vec2,3>{{{3,6.8f},{9.2f,15.8f},{18.2f,20.6f}}}){color(.57f,.66f,.63f);box((q.x+q.y)/2,1.5f,2.5f,q.y-q.x,3,.12f);}
-        label("GREEN CHANNEL","NOTHING TO DECLARE",8,1.5f,2.25f,4,180);
-        label("RED CHANNEL","GOODS TO DECLARE",17,1.5f,2.25f,3.5f,180);
-        at(19,0,5,[]{InteriorProps::trolley();});
-        at(5,0,-2.8f,[]{InteriorProps::person(2,true);});
-        label("EXIT / TRANSPORT","MEETING POINT",0,1.5f,7.8f,4,180);
-        label("WC / ACCESSIBLE","LIFT - STATIC MODEL",-16,1.8f,1,4);
-        color(.21f,.35f,.38f);box(-19,1.1f,0,.08f,2.2f,1.4f);box(-19,1.1f,1.8f,.08f,2.2f,1.4f);
-        color(.78f,.20f,.15f);box(-20.4f,1.0f,1,.14f,.5f,.25f);
+    void carousel(int n)const{
+        // Simple racetrack silhouette over the collision footprint.
+        color(.35f,.49f,.51f);box(0,1.23f,0,3,.10f,2.6f);
+        for(int s:{-1,1})at(s*1.5f,1.18f,0,[]{glScalef(1,1,1.3f);shapes::cylinder(1,.10f,8);});
+        for(int i=0;i<3;++i)at(-1.5f+i*1.5f,1.3f,.7f,[i]{InteriorProps::bag(.22f+i*.20f,.31f,.43f);});
+        label("BELT 0"+std::to_string(n),"BAGGAGE RECLAIM",0,2.7f,-1.2f,5);
     }
-    void shelf(const std::string& title) const {
-        color(.49f,.35f,.23f);box(0,.55f,0,4,1.1f,.7f);
-        for(int i=0;i<5;++i){color(.34f+i*.08f,.31f,.42f);box(-1.5f+i*.75f,1.3f,0,.35f,.4f,.3f);}
-        label(title,"PERFUME / GIFTS",0,2.0f,-.1f,4.5f);
+    static void glassPane(float length){
+        glPushAttrib(GL_ENABLE_BIT|GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_CURRENT_BIT);
+        glDisable(GL_LIGHTING);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);
+        glColor4f(.32f,.61f,.70f,.15f);glBegin(GL_QUADS);glVertex3f(-length/2,.8f,0);glVertex3f(length/2,.8f,0);glVertex3f(length/2,2.18f,0);glVertex3f(-length/2,2.18f,0);glEnd();glPopAttrib();
     }
-    void carousel(int n) const {
-        // A closed racetrack, authored from straight sections and rounded ends.
-        color(.20f,.31f,.34f);box(0,.6f,0,3,.28f,2.2f);
-        for(int s:{-1,1})at(s*1.5f,.46f,0,[]{glScalef(1,1,1.1f);shapes::cylinder(1,.28f,8);});
-        for(int i=0;i<3;++i)at(-1.6f+i*1.6f,.75f,i%2?.7f:-.7f,[i]{glScalef(.8f,.8f,.8f);InteriorProps::bag(.2f+i*.2f,.32f,.43f);});
-        label("CAROUSEL 0"+std::to_string(n),"BAGGAGE RECLAIM",0,1.7f,-1.2f,4);
+    static void bridgeWall(float length){
+        color(.73f,.80f,.79f);for(int i=0;i<=static_cast<int>(length/2);++i)box(-length/2+i*2,1.3f,0,.08f,1.8f,.08f);
+        glassPane(length);
     }
-    static void ceilingLights() {
-        glPushAttrib(GL_LIGHTING_BIT|GL_CURRENT_BIT);const GLfloat glow[]={.35f,.34f,.24f,1};glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,glow);
-        color(.85f,.85f,.68f);for(float x:{-10.0f,4.0f,17.0f})box(x,3.22f,5,2,.05f,.13f);
-        glPopAttrib();
+    static void bridge(float length,float width,float floorTop,bool includeFloor=true){
+        if(includeFloor){color(.52f,.64f,.65f);box(0,floorTop-.12f,0,width,.24f,length);}
+        color(.12f,.31f,.36f);box(0,2.25f,0,width+(includeFloor?.2f:0),.16f,length);
+        for(int side:{-1,1}){
+            color(.35f,.56f,.60f);box(side*width/2,.40f,0,.08f,.8f,length);
+            for(int i=0;i<=static_cast<int>(length/2);++i){color(.73f,.80f,.79f);box(side*width/2,1.3f,-length/2+i*2,.08f,1.8f,.08f);}
+            at(side*width/2,0,0,[length]{glRotatef(90,0,1,0);glassPane(length);});
+        }
+    }
+    void exteriorSigns()const{
+        label("AP INTERNATIONAL AIRPORT","CHECK-IN / DEPARTURES",-18,3.4f,36.1f,12);
+        label("BAGGAGE OUT","STAFF ONLY / AIRSIDE",-40.2f,2.5f,16.5f,5,-90);
+        label("CIP + AIRPORT SUITES","LOUNGE / BUSINESS / REST",54,13.0f,34.8f,10);
+        // Gates link the rear facade to the elevated spine without a ground detour.
+        for(float x:{-12.0f,8.0f,28.0f})at(x,4.3f,12.6f,[]{bridge(3.2f,2.8f,0,false);});
+        at(37.2f,4.3f,27,[]{glRotatef(90,0,1,0);bridge(5.4f,3.6f,0,false);});
     }
 };
 } // namespace team17

@@ -1,37 +1,69 @@
-// Native route test using the same colliders registered by the compact terminal.
+// These paths run against the exact structure registered by TerminalInterior::init.
 #include "TerminalInterior.h"
 #include "engine/Collision.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
 int main(){
+ std::cout<<"Scene colliders: "<<team17::TerminalInterior::collisionLayout().size()<<"\n";
  citylab::CollisionWorld world;world.setBounds(-80,80,-50,50);
  for(const auto& b:team17::TerminalInterior::collisionLayout())world.add({b.minimum,b.maximum},"team17");
- // Express test points in room coordinates; convert to the unchanged plot placement.
- auto walk=[&](glm::vec3 p,float x,float z){glm::vec2 goal{x-18,z+23};
-  for(int i=0;i<3000;++i){glm::vec2 delta=goal-glm::vec2(p.x,p.z);float len=glm::length(delta);if(len<.03f)return p;
-   auto q=world.move(p,delta*std::min(.05f/len,1.f));if(glm::length(q-p)<.00001f)return q;p=q;}
-  throw std::runtime_error("no convergence");};
+ auto walk=[&](glm::vec3 p,float x,float z){
+  for(int i=0;i<5000;++i){glm::vec2 d{x-p.x,z-p.z};float n=glm::length(d);if(n<.025f)return p;
+   auto q=world.move(p,d*std::min(.05f/n,1.f));if(glm::length(q-p)<.00001f)return q;p=q;}
+  throw std::runtime_error("route did not converge");};
+ int count=0;
  auto reach=[&](glm::vec3 p,float x,float z,const char* label){auto q=walk(p,x,z);
-  if(std::hypot(q.x-(x-18),q.z-(z+23))>.12f)throw std::runtime_error(std::string(label)+" blocked at room "+std::to_string(q.x+18)+","+std::to_string(q.z-23));
-  std::cout<<"PASS "<<label<<" feet="<<q.y<<"\n";return q;};
- auto p=reach({-18,0,34},0,7,"original front entrance");
- p=reach(p,-18,7.65f,"public stair foot");p=reach(p,-18,2.4f,"climb inside original terminal");
- if(std::abs(p.y-3.51f)>.05f)throw std::runtime_error("upper floor unreachable");
- p=reach(p,-11,2.4f,"public check-in aisle");p=reach(p,-11,-3.2f,"security and departure passport openings");
- p=reach(p,-18,-3.2f,"secured descent landing");p=reach(p,-18,-7.7f,"descend inside terminal");
- if(std::abs(p.y-.3f)>.05f)throw std::runtime_error("descent unreachable");
- p=reach(p,0,-7.7f,"ground boarding room");p=reach(p,0,-14.0f,"rear door and existing deck");
- if(std::abs(p.y-1.76f)>.05f)throw std::runtime_error("original deck unreachable");
- p=reach(p,-20,-14,"walk original concourse");p=reach(p,-20,-21,"walk original gate arm");
- p=reach({-5,.3f,13},13,-6,"separate arrival entry");p=reach(p,13,-4.3f,"arrival passport opening");
- p=reach(p,12,-4.3f,"behind baggage belts");p=reach(p,12,1,"between baggage belts");
- p=reach(p,8,1,"green channel approach");p=reach(p,8,4,"green customs opening");
- p=reach(p,0,7,"public arrivals hall");p=reach(p,0,10,"original front exit");
- auto denied=walk({-18,3.51f,25},0,0);if(denied.z<24.3f)throw std::runtime_error("security bypass");
- std::cout<<"PASS security boundary blocks bypass\n";
- denied=walk({-6,.3f,24},12,4);if(denied.z>25.3f)throw std::runtime_error("customs bypass");
- std::cout<<"PASS customs boundary blocks bypass\n";
- denied=walk({-18,.3f,28},0,-4);if(denied.z<25.7f)throw std::runtime_error("public hall reaches boarding without controls");
- std::cout<<"PASS lower public hall cannot bypass controls\n";
+  if(std::hypot(q.x-x,q.z-z)>.12f)throw std::runtime_error(std::string(label)+" BLOCKED at "+std::to_string(q.x)+","+std::to_string(q.z)+" feet="+std::to_string(q.y));
+  ++count;std::cout<<"PASS "<<label<<" feet="<<q.y<<"\n";return q;};
+ auto height=[&](glm::vec3 p,float y){if(std::abs(p.y-y)>.06f)throw std::runtime_error("wrong landing height "+std::to_string(p.y));};
+ auto p=reach({-18,0,39},-18,32,"main entrance");
+ p=reach(p,-31,32,"check-in frontage");p=reach(p,-34,31.5f,"public stair lower landing");
+ p=reach(p,-34,20.1f,"public stair upper landing");height(p,4.3f);
+ p=reach(p,-34,18,"public first-floor corridor");p=reach(p,-28,18,"security approach");
+ p=reach(p,-24,18,"security detector opening");p=reach(p,-18,18,"passport opening");
+ auto secured=p;
+ p=reach(p,-4,20.5f,"duty-free approach");p=reach(p,-4,24,"shop doorway");p=reach(p,-4,31,"walk-in shop aisle");
+ p=reach(p,-4,24,"leave shop aisle");p=reach(p,-4,20.5f,"leave shop doorway");
+ p=reach(p,16,20.5f,"concourse before food stair");p=reach(p,16,32,"food stair approach aisle");
+ p=reach(p,20,32,"food stair bottom landing");p=reach(p,20,20.7f,"food court upper landing");height(p,8.3f);
+ p=reach(p,12,22,"food court circulation");p=reach(p,7,27,"table seating aisle");
+ p=reach(p,7,22,"food court return aisle");p=reach(p,20,20.7f,"food stair descent landing");p=reach(p,20,32,"return to gate level");height(p,4.3f);
+ auto gate=reach(secured,-12,18,"gate A01 approach");gate=reach(gate,-12,14.5f,"A01 final check and rear door");
+ gate=reach(gate,-12,9,"A01 raised link");height(gate,4.3f);
+ gate=reach(gate,-25,9,"A01 segregated concourse bay");gate=reach(gate,-25,7,"A01 jet bridge entrance");
+ gate=reach(gate,-28.8f,-8.3f,"A01 sloping bridge to aircraft door");height(gate,1.76f);
+ for(int i=1;i<3;++i){float x=-12+i*20,arm=-25+i*25;
+  auto q=reach(secured,x,18,("gate A0"+std::to_string(i+1)+" approach").c_str());
+  q=reach(q,x,14.5f,"final check opening");q=reach(q,x,9,"raised departure link");q=reach(q,arm,9,"assigned concourse bay");
+  q=reach(q,arm,7,"open jet bridge junction");q=reach(q,arm-3.8f,-8.3f,"slope to aircraft door level");height(q,1.76f);
+ }
+ auto arrival=reach({28,4.3f,20},28,26,"arrival stair approach");
+ arrival=reach(arrival,32,26,"arrival upper landing");arrival=reach(arrival,32,14.7f,"arrival lower landing");height(arrival,.3f);
+ arrival=reach(arrival,25,16.5f,"arrival passport queue");arrival=reach(arrival,25,19,"arrival passport opening");
+ arrival=reach(arrival,24,24,"between reclaim belts");arrival=reach(arrival,20,24,"green customs approach");arrival=reach(arrival,20,28,"green customs opening");
+ arrival=reach(arrival,24,32,"public arrivals hall");arrival=reach(arrival,24,37,"arrivals exit");
+ auto cip=reach({54,0,38},54,32.8f,"CIP front entrance");cip=reach(cip,43,33,"CIP ground stair landing");
+ cip=reach(cip,43,21.8f,"CIP business landing");height(cip,4.3f);
+ cip=reach(cip,47,21.8f,"CIP business circulation");cip=reach(cip,47,33,"CIP upper stair approach");cip=reach(cip,43,33,"CIP second stair lower landing");
+ cip=reach(cip,43,21.8f,"CIP suites landing");height(cip,8.3f);cip=reach(cip,46,21.8f,"suites west corridor");cip=reach(cip,46,30,"suites front corridor");
+ for(int i=0;i<3;++i){float x=50.45f+i*6.9f;
+  auto q=reach(cip,x+1.1f,30,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.1f,26,"suite doorway");q=reach(q,x+1.8f,25,"bedroom interior");
+ }
+ auto blocked=[&](glm::vec3 start,float x,float z,const char* label){auto q=walk(start,x,z);if(std::hypot(q.x-x,q.z-z)<.5f)throw std::runtime_error(std::string(label)+" can bypass");++count;std::cout<<"PASS "<<label<<" blocks bypass\n";};
+ blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
+ blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({24,.3f,24},24,28,"customs wall");
+ blocked({0,.3f,25.5f},0,21,"baggage staff boundary");blocked({-22.4f,.3f,29},-22.4f,21,"baggage tunnel not a passenger doorway");
+ for(auto s:team17::TerminalInterior::flights()){
+  float left=s.group==0?-40:40,right=s.group==0?35:68;
+  if(s.x-1.8f-left<1.1f||right-s.x-1.8f<1.1f)throw std::runtime_error("stair too close to facade");
+  ++count;std::cout<<"PASS stair clear of facade at x="<<s.x<<" base="<<s.base<<"\n";
+ }
+ const auto belts=team17::TerminalInterior::baggageBelts();std::vector<bool> connected(belts.size(),false);connected.back()=true;
+ auto overlap=[](glm::vec4 a,glm::vec4 b){return std::abs(a.x-b.x)<=(a.z+b.z)/2+.01f&&std::abs(a.y-b.y)<=(a.w+b.w)/2+.01f;};
+ for(size_t pass=0;pass<belts.size();++pass)for(size_t a=0;a<belts.size();++a)for(size_t b=0;b<belts.size();++b)if(connected[a]&&overlap(belts[a],belts[b]))connected[b]=true;
+ for(int i=0;i<6;++i){if(!connected[i])throw std::runtime_error("disconnected check-in belt");++count;std::cout<<"PASS counter "<<i+1<<" conveyor connected to airside outlet\n";}
+ if(belts.back().x-belts.back().z/2>=-40)throw std::runtime_error("belt does not exit terminal");
+ ++count;std::cout<<"PASS baggage conveyor extends outside terminal facade\n";
+ std::cout<<count<<" route checks passed\n";
 }

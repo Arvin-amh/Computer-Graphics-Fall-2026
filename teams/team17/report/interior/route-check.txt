@@ -1,22 +1,88 @@
-PASS original front entrance feet=0.3
-PASS public stair foot feet=0.3
-PASS climb inside original terminal feet=3.51
-PASS public check-in aisle feet=3.51
-PASS security and departure passport openings feet=3.51
-PASS secured descent landing feet=3.51
-PASS descend inside terminal feet=0.3
-PASS ground boarding room feet=0.3
-PASS rear door and existing deck feet=1.76
-PASS walk original concourse feet=1.76
-PASS walk original gate arm feet=1.76
-PASS separate arrival entry feet=0.3
+Scene colliders: 378
+PASS main entrance feet=0.3
+PASS check-in frontage feet=0.3
+PASS public stair lower landing feet=0.3
+PASS public stair upper landing feet=4.3
+PASS public first-floor corridor feet=4.3
+PASS security approach feet=4.3
+PASS security detector opening feet=4.3
+PASS passport opening feet=4.3
+PASS duty-free approach feet=4.3
+PASS shop doorway feet=4.3
+PASS walk-in shop aisle feet=4.3
+PASS leave shop aisle feet=4.3
+PASS leave shop doorway feet=4.3
+PASS concourse before food stair feet=4.3
+PASS food stair approach aisle feet=4.3
+PASS food stair bottom landing feet=4.3
+PASS food court upper landing feet=8.3
+PASS food court circulation feet=8.3
+PASS table seating aisle feet=8.3
+PASS food court return aisle feet=8.3
+PASS food stair descent landing feet=8.3
+PASS return to gate level feet=4.3
+PASS gate A01 approach feet=4.3
+PASS A01 final check and rear door feet=4.3
+PASS A01 raised link feet=4.3
+PASS A01 segregated concourse bay feet=4.3
+PASS A01 jet bridge entrance feet=4.3
+PASS A01 sloping bridge to aircraft door feet=1.81773
+PASS gate A02 approach feet=4.3
+PASS final check opening feet=4.3
+PASS raised departure link feet=4.3
+PASS assigned concourse bay feet=4.3
+PASS open jet bridge junction feet=4.3
+PASS slope to aircraft door level feet=1.81773
+PASS gate A03 approach feet=4.3
+PASS final check opening feet=4.3
+PASS raised departure link feet=4.3
+PASS assigned concourse bay feet=4.3
+PASS open jet bridge junction feet=4.3
+PASS slope to aircraft door level feet=1.81773
+PASS arrival stair approach feet=4.3
+PASS arrival upper landing feet=4.3
+PASS arrival lower landing feet=0.3
+PASS arrival passport queue feet=0.3
 PASS arrival passport opening feet=0.3
-PASS behind baggage belts feet=0.3
-PASS between baggage belts feet=0.3
-PASS green channel approach feet=0.3
+PASS between reclaim belts feet=0.3
+PASS green customs approach feet=0.3
 PASS green customs opening feet=0.3
 PASS public arrivals hall feet=0.3
-PASS original front exit feet=0
-PASS security boundary blocks bypass
-PASS customs boundary blocks bypass
-PASS lower public hall cannot bypass controls
+PASS arrivals exit feet=0
+PASS CIP front entrance feet=0.3
+PASS CIP ground stair landing feet=0.3
+PASS CIP business landing feet=4.3
+PASS CIP business circulation feet=4.3
+PASS CIP upper stair approach feet=4.3
+PASS CIP second stair lower landing feet=4.3
+PASS CIP suites landing feet=8.3
+PASS suites west corridor feet=8.3
+PASS suites front corridor feet=8.3
+PASS suite 301 approach feet=8.3
+PASS suite doorway feet=8.3
+PASS bedroom interior feet=8.3
+PASS suite 302 approach feet=8.3
+PASS suite doorway feet=8.3
+PASS bedroom interior feet=8.3
+PASS suite 303 approach feet=8.3
+PASS suite doorway feet=8.3
+PASS bedroom interior feet=8.3
+PASS security wall blocks bypass
+PASS passport wall blocks bypass
+PASS final boarding boundary blocks bypass
+PASS customs wall blocks bypass
+PASS baggage staff boundary blocks bypass
+PASS baggage tunnel not a passenger doorway blocks bypass
+PASS stair clear of facade at x=-34 base=0.3
+PASS stair clear of facade at x=32 base=0.3
+PASS stair clear of facade at x=20 base=4.3
+PASS stair clear of facade at x=43 base=0.3
+PASS stair clear of facade at x=43 base=4.3
+PASS counter 1 conveyor connected to airside outlet
+PASS counter 2 conveyor connected to airside outlet
+PASS counter 3 conveyor connected to airside outlet
+PASS counter 4 conveyor connected to airside outlet
+PASS counter 5 conveyor connected to airside outlet
+PASS counter 6 conveyor connected to airside outlet
+PASS baggage conveyor extends outside terminal facade
+86 route checks passed

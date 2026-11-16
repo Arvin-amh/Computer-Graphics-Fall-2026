@@ -7,7 +7,6 @@ namespace team17 {
 
 constexpr bool kUseDisplayList=true;
 constexpr float kTerminalYaw=0.0f; // Change only this parent to demonstrate hierarchy.
-constexpr float kDoorAngle=-32.0f;
 constexpr float kBarrierAngle=58.0f;
 
 class AirportZone : public Zone {
@@ -26,20 +25,18 @@ public:
         collider(ctx,66,-26,7,7,16,false);
         collider(ctx,-61,-18,27,23,7,true,18,true);
         collider(ctx,55,-5,26,20,5,true);
-        collider(ctx,20,23,23,15,5,true);
-        collider(ctx,56,28,26,17,14,true);
-        ctx.log("Team 17 Airport: expanded static Phase 1, six buildings, three aircraft and ground services");
+        ctx.log("Team 17 Airport: expanded static Phase 1, replanned three-level terminal, CIP suites, raised gates and baggage belts");
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
         if(kUseDisplayList && !direct_ && !reversed_ && cutaway_==0) glCallList(list_); else drawAirport();
         if(marker_) {
-            MatrixScope m;glTranslatef(-28.6832f*sx_,9.63192f,23.7448f*sz_);
+            MatrixScope m;glTranslatef(-28.6832f*sx_,13.63192f,23.7448f*sz_);
             glDisable(GL_LIGHTING);color(1,.12f,.30f);shapes::sphere(.20f,12,8);glEnable(GL_LIGHTING);
         }
     }
     void onKey(int key) override {
-        if(key=='r')cutaway_=(cutaway_+1)%3;
+        if(key=='r')cutaway_=(cutaway_+1)%4;
         if(key=='l') direct_=!direct_;
         if(key=='m') marker_=!marker_;
         if(key=='o') reversed_=!reversed_;
@@ -66,47 +63,6 @@ private:
             c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx-opening/2,h,cz+d/2});
             c.addCollider({cx+opening/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
         } else c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
-    }
-    void terminal() const {
-        // Level 1 building -> Level 2 floor -> Level 3 window module -> glass/frame.
-        color(.30f,.35f,.34f);box(0,.15f,0,41.6f,.3f,16.6f);
-        color(.77f,.81f,.79f);
-        // Preserve the rear facade except two small ground-level doorways.
-        for(auto q:std::array<glm::vec2,3>{{{-21,-2.2f},{2.2f,11.8f},{14.2f,21}}})box((q.x+q.y)/2,4,-8.35f,q.y-q.x,8,.3f);
-        box(0,5.4f,-8.35f,4.4f,5.2f,.3f);box(13,5.4f,-8.35f,2.4f,5.2f,.3f);
-        box(-20.85f,4,0,.3f,8,17);box(20.85f,4,0,.3f,8,17);
-        facadeWithDoor(42,8,8.35f,3.2f);
-        for(int floor=0;floor<2;++floor) {
-            MatrixScope level;glTranslatef(0,2+3.6f*floor,0);
-            for(int i=0;i<12;++i) for(int side:{-1,1}) {
-                if(floor==0 && side==1 && (i==5 || i==6)) continue; // Clear lobby entrance.
-                if(floor==0 && side==-1 && (i==5 || i==6 || i==9))continue; // Rear boarding / arrival doors.
-                MatrixScope leaf;glTranslatef(-18.7f+i*3.4f,0,side*8.55f);
-                if(side<0) glRotatef(180,0,1,0);
-                windowModule();
-            }
-            // Same exterior floor band; the slab inside has actual stair holes.
-            color(.82f,.84f,.79f);box(0,1.4f,8.45f,42.4f,.22f,.5f);box(0,1.4f,-8.45f,42.4f,.22f,.5f);
-            box(-20.95f,1.4f,0,.5f,.22f,16.4f);box(20.95f,1.4f,0,.5f,.22f,16.4f);
-        }
-        if(cutaway_==0){
-            color(.13f,.31f,.35f);box(0,8.1f,0,44,.4f,19);
-            for(int i=0;i<7;++i) {color(.94f,.63f,.19f);box(-18+i*6,8.6f,0,.20f,.6f,19);}
-        }
-        // Human-scale open lobby beneath a cantilever canopy.
-        color(.14f,.27f,.31f);box(0,3.3f,10.4f,14,.25f,4);
-        for(int sign:{-1,1}) box(sign*6.5f,1.6f,11.4f,.22f,3.2f,.22f);
-        door();
-        interior_.drawTerminal(cutaway_!=2);
-    }
-    void door() const {
-        MatrixScope m;glTranslatef(-1.4f,1.15f,8.8f);
-        // Local centre at origin; hinge p=(-0.8,0,0).
-        glTranslatef(-.8f,0,0); // T(p)
-        glRotatef(kDoorAngle,0,1,0); // R
-        glTranslatef(.8f,0,0); // T(-p)
-        color(.15f,.42f,.47f);box(0,0,0,1.6f,2.3f,.12f);
-        color(.97f,.72f,.22f);box(.55f,0,.10f,.08f,.5f,.08f);
     }
     void tower() const {
         color(.79f,.82f,.77f);box(0,.2f,0,10,.4f,10);
@@ -162,7 +118,9 @@ private:
             {MatrixScope engine;glTranslatef(4,-.85f,-1.2f);glRotatef(90,1,0,0);
              color(.19f,.32f,.37f);shapes::cylinder(.65f,2.2f,12);
              color(.04f,.08f,.11f);shapes::disk(.51f,12);}
-            for(int i=0;i<8;++i) {MatrixScope leaf;glTranslatef(1.52f,.3f,-6+i*1.65f);color(.05f,.25f,.33f);shapes::sphere(.18f,6,4);}
+            for(int i=0;i<8;++i) {MatrixScope leaf;glTranslatef(1.52f,.3f,-6+i*1.65f);color(.05f,.25f,.33f);
+                glNormal3f(1,0,0);glBegin(GL_TRIANGLE_FAN);glVertex3f(0,0,0);
+                for(int j=0;j<=8;++j){float a=j*2*kPi/8;glVertex3f(0,.18f*std::cos(a),.18f*std::sin(a));}glEnd();}
         }
         color(.94f,.61f,.15f);
         {MatrixScope tail;glTranslatef(0,1.1f,-8);glRotatef(90,0,0,1);glScalef(.50f,1,.65f);wing();}
@@ -186,9 +144,9 @@ private:
     }
     void mathExhibit() const {
         MatrixScope m;
-        if(reversed_) {glRotatef(30,0,1,0);glTranslatef(-32*sx_,11,30*sz_);}
-        else {glTranslatef(-32*sx_,11,30*sz_);glRotatef(30,0,1,0);}
-        // M=T(-32,11,30) Ry(30) T(p) Rx(-20) T(-p) S(.8,.5,1).
+        if(reversed_) {glRotatef(30,0,1,0);glTranslatef(-32*sx_,15,30*sz_);}
+        else {glTranslatef(-32*sx_,15,30*sz_);glRotatef(30,0,1,0);}
+        // M=T(-32,15,30) Ry(30) T(p) Rx(-20) T(-p) S(.8,.5,1).
         glTranslatef(0,0,0); // T(p), hinge p=(0,0,0), wing centre is off-origin
         glRotatef(-20,1,0,0); // R
         glTranslatef(0,0,0); // T(-p)
@@ -201,8 +159,8 @@ private:
         // One continuous two-way route, entirely inside the assigned plot.
         pavement(-1.5f,45,6,10);           // Shared 10 m city gate.
         pavement(34.75f,43,66.5f,6);        // Across the passenger frontage.
-        pavement(74,28.5f,6,17);           // East of the hotel.
-        pavement(55.5f,14,25,6);           // Behind hotel, in front of cargo.
+        pavement(74,28.5f,6,17);           // East service lane.
+        pavement(55.5f,14,25,6);           // In front of cargo.
         pavement(55,8,26,6);               // Loading apron meets the shutters.
         for(int bend=0;bend<2;++bend) {
             color(.22f,.28f,.30f);glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
@@ -235,7 +193,7 @@ private:
         // Mark loading bays; trucks park clear of the through lane at z=14.
         color(.89f,.88f,.75f);
         for(float x:{43.0f,49.0f,55.0f,61.0f,67.0f})box(x*sx_,.19f,8*sz_,.10f*sx_,.02f,5.5f*sz_);
-        // Crossings connect the visitor gate and the hotel drop-off to sidewalks.
+        // Crossings connect the visitor gate and the CIP drop-off to sidewalks.
         color(.96f,.95f,.84f);
         for(float x:{3.25f,56.0f})for(int i=0;i<7;++i)
             box(x*sx_,.215f,(40.35f+i*.88f)*sz_,2.8f*sx_,.025f,.42f*sz_);
@@ -250,7 +208,8 @@ private:
         const float tw=plot_.width/nx,td=plot_.depth/nz;
         for(int i=0;i<nx;++i) for(int j=0;j<nz;++j) {
             const bool alt=(i+j)%2; color(alt?.39f:.42f,alt?.49f:.51f,alt?.38f:.40f);
-            box(-plot_.width/2+(i+.5f)*tw,-.07f,-plot_.depth/2+(j+.5f)*td,tw,.12f,td);
+            float x=-plot_.width/2+i*tw,z=-plot_.depth/2+j*td;
+            glNormal3f(0,1,0);glBegin(GL_QUADS);glVertex3f(x,-.01f,z);glVertex3f(x,-.01f,z+td);glVertex3f(x+tw,-.01f,z+td);glVertex3f(x+tw,-.01f,z);glEnd();
         }
         // Airside: runway behind all buildings, with threshold bars and edge lights.
         color(.17f,.23f,.26f);box(0,.025f,-39*sz_,plot_.width-10,.05f,12);
@@ -282,15 +241,7 @@ private:
             for(int cart=0;cart<2;++cart)place(at(x+8,-7-cart*3),[]{baggageCart();});
             place(at(x+4,1,180),[]{passengerStairs();});
         }
-        // Terminal rear concourse connects all three jet bridges.
-        place({-8*sx_,0,9*sz_,90},[]{coveredCorridor(68,4);});
-        place({-18*sx_,0,13*sz_,0},[]{coveredCorridor(4,4);});
-        for(int i=0;i<3;++i) {
-            const float stand=-30+i*25;
-            place({(stand-8)*sx_,0,-.65f*sz_,0},[]{coveredCorridor(15.3f);});
-            place({(stand-4.7f)*sx_,0,-8.3f*sz_,90},[]{coveredCorridor(6.6f);});
-            place(at(stand-8,4.2f),[i]{sign("GATE "+std::to_string(i+1),0,3.95f,0,.13f);});
-        }
+        interior_.drawBridges();
         // Aircraft hangar, service road, back-of-field tower and fuel facilities.
         place(at(-61,-18),[&]{hangar();});
         place(at(66,-26),[&]{tower();});
@@ -306,35 +257,22 @@ private:
         place(at(28,-24,90),[]{serviceTruck(2);});
         place(at(-42,-20),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
-        // Small rear stair meets the existing deck without moving the airport.
-        for(int i=0;i<7;++i){float h=.3f+(i+1)*(1.76f-.3f)/7;
-            color(.65f,.70f,.67f);box(-18*sx_,h/2,(14.3f-i*.6f)*sz_,2.8f,h,.6f);
-        }
-        // Landside: original terminal plus CIP lounge and four-storey hotel.
-        place(at(-18,23,parentYaw_),[&]{terminal();sign("AP AIRPORT",0,9.1f,9.6f,.21f);});
-        place(at(20,23),[&]{cipLounge(cutaway_==0);interior_.drawCip();});
-        place(at(56,28),[]{airportHotel();});
-        place({20*sx_,0,13*sz_,0},[]{coveredCorridor(5,3);});
-        for(int i=0;i<7;++i) {
-            const float h=(i+1)*1.76f/7;
-            color(.76f,.79f,.71f);box((32.3f-i*.9f)*sx_,h/2,9*sz_,.9f,h,2.8f);
-        }
-        color(.58f,.66f,.63f);box(26.2f*sx_,1.65f,9*sz_,1,.22f,2.8f);
-        sign("GATES",35*sx_,2.0f,10.5f*sz_,.13f);
-        // Continuous visitor route: wide entrance spine, CIP and hotel forecourts.
+        // Expanded terminal and three-storey CIP occupy the former hotel footprint.
+        place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);interior_.drawMain(cutaway_);});
+        interior_.drawCip(cutaway_);
+        // Continuous visitor route: wide entrance spine, CIP forecourts.
         color(.79f,.77f,.66f);box(3.25f*sx_,.04f,42*sz_,3,.08f,16*sz_);
         box(0,.045f,38*sz_,plot_.width-12,.09f,4);
-        box(-18*sx_,.045f,35*sz_,5,.09f,6);
-        box(20*sx_,.045f,35*sz_,5,.09f,6);
-        box(56*sx_,.045f,38.5f*sz_,5,.09f,4);
+        box(-18*sx_,.045f,36*sz_,6,.09f,4);
+        box(24*sx_,.045f,36*sz_,4,.09f,4);
+        box(54*sx_,.045f,36*sz_,5,.09f,4);
         // Side route connects the hangar without cutting through parking stalls.
         box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
         box(-53*sx_,.045f,0,21,.09f,3);
         box(-61*sx_,.045f,-3*sz_,4,.09f,6);
         box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
-        box(35*sx_,.045f,23.5f*sz_,3,.09f,29);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
-        // Marked short-stay parking on the west and hotel drop-off on the east.
+        // Marked short-stay parking on the west and CIP drop-off on the east.
         color(.36f,.43f,.43f);box(-62*sx_,.025f,24*sz_,28,.05f,21);
         for(int i=0;i<6;++i) {
             color(.88f,.88f,.76f);box((-75+i*5)*sx_,.075f,24*sz_,.1f,.025f,19);
@@ -360,7 +298,7 @@ private:
             MatrixScope m;glTranslatef(0,6,0);glRotatef(-18,1,0,0);color(.08f,.23f,.32f);box(0,0,0,3.5f,.12f,5);
         });
         // Original mathematical demonstration remains reproducible on terminal roof.
-        color(.24f,.34f,.36f);box(-32*sx_,9.6f,30*sz_,.25f,2.8f,.25f);
+        color(.24f,.34f,.36f);box(-32*sx_,13.6f,30*sz_,.25f,2.8f,.25f);
         mathExhibit();
         cargoAccessRoad();
     }

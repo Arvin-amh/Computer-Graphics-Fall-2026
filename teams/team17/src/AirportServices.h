@@ -103,45 +103,4 @@ inline void passengerStairs() {
     for(int side:{-1,1}) {MatrixScope m;glTranslatef(side*.88f,1.9f,0);glRotatef(-25,1,0,0);box(0,0,0,.09f,.09f,3.7f);}
     wheels(1.01f,1.2f,-1.2f);
 }
-inline void coveredCorridor(float length,float width=2.4f) {
-    color(.58f,.66f,.63f);box(0,1.65f,0,width,.22f,length);
-    color(.11f,.32f,.39f);box(0,3.65f,0,width+.2f,.20f,length+.2f);
-    color(.28f,.50f,.54f);for(int s:{-1,1}) box(s*width/2,2.7f,0,.08f,1.8f,length);
-    for(int i=0;i<=static_cast<int>(length/2);++i) for(int s:{-1,1}) {
-        color(.83f,.85f,.78f);box(s*width/2,2.7f,-length/2+i*2,.10f,2.05f,.12f);
-    }
-    for(float z:{-length*.3f,length*.3f}) {color(.50f,.58f,.57f);box(0,.78f,z,.35f,1.55f,.35f);}
-}
-inline void cipLounge(bool showRoof=true) {
-    color(.34f,.37f,.33f);box(0,.15f,0,22.6f,.3f,14.4f);
-    color(.89f,.86f,.74f);
-    box(-11.35f,2.5f,0,.3f,5,15);box(11.35f,2.5f,0,.3f,5,15);box(0,2.5f,-7.35f,23,5,.3f);
-    facadeWithDoor(23,5,7.28f);
-    for(int i=0;i<6;++i) {if(i==2 || i==3)continue;MatrixScope m;glTranslatef(-9.2f+i*3.7f,2.2f,7.5f);windowModule();}
-    if(showRoof){color(.12f,.30f,.34f);box(0,5.1f,0,25,.35f,17);
-    color(.88f,.65f,.26f);box(0,5.4f,0,25,.15f,17);}
-    color(.17f,.36f,.39f);box(0,3.25f,9.4f,10,.2f,4);
-    for(int s:{-1,1}) box(s*4.6f,1.6f,10.2f,.16f,3.2f,.16f);
-    sign("CIP",0,5.7f,8.6f,.23f);
-    for(int i=0;i<3;++i) {if(i==1)continue;MatrixScope m;glTranslatef(-7+i*7,0,5);bench();}
-}
-inline void airportHotel() {
-    color(.89f,.86f,.76f);box(0,.15f,0,25.6f,.3f,16.2f);
-    box(-12.85f,7.1f,0,.3f,14.2f,17);box(12.85f,7.1f,0,.3f,14.2f,17);
-    facadeWithDoor(26,14.1f,8.3f);
-    box(0,7.05f,-8.3f,26,14.1f,.3f);
-    for(int floor=0;floor<4;++floor) {
-        MatrixScope level;glTranslatef(0,2+3.3f*floor,0);
-        for(int side:{-1,1}) for(int i=0;i<6;++i) {
-            if(floor==0 && side==1 && (i==2 || i==3))continue;
-            MatrixScope window;glTranslatef(-10+i*4,0,side*8.55f);if(side<0)glRotatef(180,0,1,0);windowModule();
-        }
-        color(.82f,.80f,.69f);box(0,1.3f,0,26.4f,.22f,17.4f);
-    }
-    color(.11f,.29f,.34f);box(0,14.3f,0,27.5f,.4f,18.5f);
-    color(.85f,.63f,.26f);for(int i=0;i<5;++i)box(-10+i*5,14.8f,0,.18f,.6f,18.5f);
-    color(.14f,.34f,.39f);box(0,3.0f,10.4f,11,.25f,4.5f);
-    for(int side:{-1,1})box(side*5,1.45f,11.8f,.18f,2.9f,.18f);
-    sign("HOTEL",0,15.1f,9.3f,.24f);
-}
 } // namespace team17
