@@ -1,1 +1,1 @@
-Final cached mode check: PASS. See cached-check.json for metrics.
+Final cached-mode check: PASS. Metrics in cached-check.json.
