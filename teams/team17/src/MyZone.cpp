@@ -80,7 +80,7 @@ private:
     }
     void terminal() const {
         // Level 1 building -> Level 2 floor -> Level 3 window module -> glass/frame.
-        color(.87f,.86f,.79f);box(0,.15f,0,42,.3f,17);
+        color(.87f,.86f,.79f);box(0,.15f,0,41.6f,.3f,16.6f);
         color(.77f,.81f,.79f);box(0,4,-8.35f,42,8,.3f);
         box(-20.85f,4,0,.3f,8,17);box(20.85f,4,0,.3f,8,17);
         facadeWithDoor(42,8,8.35f,3.2f);
@@ -92,7 +92,7 @@ private:
                 if(side<0) glRotatef(180,0,1,0);
                 windowModule();
             }
-            color(.82f,.84f,.79f);box(0,1.4f,0,42,.22f,17.3f);
+            color(.82f,.84f,.79f);box(0,1.4f,0,42.4f,.22f,17.4f);
         }
         color(.13f,.31f,.35f);box(0,8.1f,0,44,.4f,19);
         for(int i=0;i<7;++i) {color(.94f,.63f,.19f);box(-18+i*6,8.6f,0,.20f,.6f,19);}
@@ -151,7 +151,7 @@ private:
         box(0,2.5f,-9.8f,26,5,.4f);box(-12.8f,2.5f,0,.4f,5,20);box(12.8f,2.5f,0,.4f,5,20);
         color(.14f,.32f,.36f);box(0,5.2f,0,27,.5f,21);
         for(int i=0;i<4;++i) {color(.85f,.53f,.19f);box(-9+i*6,2.4f,10,4.3f,4.5f,.20f);}
-        for(int i=0;i<3;++i) {color(.28f,.43f,.46f);box(-8+i*8,1.0f,13,2.5f,2,2);}
+        for(int i=0;i<3;++i) {color(.28f,.43f,.46f);box(-8+i*8,1.0f,6,2.5f,2,2);}
         color(.94f,.71f,.22f);box(0,5.6f,10.6f,18,.4f,.3f);
     }
     void aircraft() const {
@@ -197,6 +197,55 @@ private:
         glTranslatef(0,0,0); // T(-p)
         glScalef(.8f,.5f,1); color(.92f,.69f,.26f);wing();
     }
+    void cargoAccessRoad() const {
+        auto pavement=[&](float x,float z,float w,float d) {
+            color(.22f,.28f,.30f);box(x*sx_,.08f,z*sz_,w*sx_,.16f,d*sz_);
+        };
+        // One continuous two-way route, entirely inside the assigned plot.
+        pavement(-1.5f,45,6,10);           // Shared 10 m city gate.
+        pavement(34.75f,43,66.5f,6);        // Across the passenger frontage.
+        pavement(74,28.5f,6,17);           // East of the hotel.
+        pavement(55.5f,14,25,6);           // Behind hotel, in front of cargo.
+        pavement(55,8,26,6);               // Loading apron meets the shutters.
+        for(int bend=0;bend<2;++bend) {
+            color(.22f,.28f,.30f);glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
+            for(int i=0;i<=18;++i) {
+                const float a=kPi*.5f*i/18;
+                for(float radius:{3.0f,9.0f}) {
+                    const float x=68+radius*(bend==0?std::sin(a):std::cos(a));
+                    const float z=bend==0?37+radius*std::cos(a):20-radius*std::sin(a);
+                    glVertex3f(x*sx_,.16f,z*sz_);
+                }
+            }
+            glEnd();
+        }
+        color(.95f,.77f,.25f);
+        for(int i=0;i<13;++i)box((4+i*5)*sx_,.18f,43*sz_,2.5f*sx_,.02f,.12f*sz_);
+        for(int i=0;i<4;++i)box(74*sx_,.18f,(21+i*4)*sz_,.12f*sx_,.02f,2*sz_);
+        for(int i=0;i<5;++i)box((44+i*5)*sx_,.18f,14*sz_,2.5f*sx_,.02f,.12f*sz_);
+        for(int bend=0;bend<2;++bend) {
+            glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
+            for(int i=0;i<=18;++i) {
+                const float a=kPi*.5f*i/18;
+                for(float radius:{5.94f,6.06f}) {
+                    float x=68+radius*(bend==0?std::sin(a):std::cos(a));
+                    float z=bend==0?37+radius*std::cos(a):20-radius*std::sin(a);
+                    glVertex3f(x*sx_,.19f,z*sz_);
+                }
+            }
+            glEnd();
+        }
+        // Mark loading bays; trucks park clear of the through lane at z=14.
+        color(.89f,.88f,.75f);
+        for(float x:{43.0f,49.0f,55.0f,61.0f,67.0f})box(x*sx_,.19f,8*sz_,.10f*sx_,.02f,5.5f*sz_);
+        // Crossings connect the visitor gate and the hotel drop-off to sidewalks.
+        color(.96f,.95f,.84f);
+        for(float x:{3.25f,56.0f})for(int i=0;i<7;++i)
+            box(x*sx_,.215f,(40.35f+i*.88f)*sz_,2.8f*sx_,.025f,.42f*sz_);
+        color(.20f,.34f,.37f);box(66*sx_,1.8f,37*sz_,.12f,3.6f,.12f);
+        place(at(68,37),[]{sign("CARGO",0,3.8f,0,.18f);});
+    }
+
     void drawAirport() const {
         // Ground cells follow the actual plot dimensions; no empty large rectangle.
         const int nx=static_cast<int>(std::ceil(plot_.width/10));
@@ -256,7 +305,7 @@ private:
             color(.93f,.68f,.24f);box(0,1.9f,0,2.75f,.2f,.14f);
         }
         place(at(55,-5),[&]{cargo();sign("CARGO",0,6.0f,10.8f,.16f);});
-        for(int i=0;i<3;++i)place(at(47+i*7,10),[]{serviceTruck(1);});
+        for(float x:{46.0f,52.0f,64.0f})place(at(x,8),[]{serviceTruck(1);});
         place(at(28,-24,90),[]{serviceTruck(2);});
         place(at(-42,-20),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
@@ -272,7 +321,7 @@ private:
         color(.58f,.66f,.63f);box(26.2f*sx_,1.65f,9*sz_,1,.22f,2.8f);
         sign("GATES",35*sx_,2.0f,10.5f*sz_,.13f);
         // Continuous visitor route: wide entrance spine, CIP and hotel forecourts.
-        color(.79f,.77f,.66f);box(0,.04f,42*sz_,7,.08f,16*sz_);
+        color(.79f,.77f,.66f);box(3.25f*sx_,.04f,42*sz_,3,.08f,16*sz_);
         box(0,.045f,38*sz_,plot_.width-12,.09f,4);
         box(-18*sx_,.045f,35*sz_,5,.09f,6);
         box(20*sx_,.045f,35*sz_,5,.09f,6);
@@ -281,7 +330,7 @@ private:
         box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
         box(-53*sx_,.045f,0,21,.09f,3);
         box(-61*sx_,.045f,-3*sz_,4,.09f,6);
-        box(73*sx_,.05f,7*sz_,3,.10f,60);
+        box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
         box(35*sx_,.045f,23.5f*sz_,3,.09f,29);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
         // Marked short-stay parking on the west and hotel drop-off on the east.
@@ -290,28 +339,29 @@ private:
             color(.88f,.88f,.76f);box((-75+i*5)*sx_,.075f,24*sz_,.1f,.025f,19);
             if(i<5)place(at(-72.5f+i*5,19,i%2?180:0),[]{MatrixScope m;glScalef(.82f,.82f,.82f);serviceTruck(0);});
         }
-        color(.34f,.42f,.43f);box(55*sx_,.025f,45*sz_,35,.05f,7);
+        color(.34f,.42f,.43f);box(54.5f*sx_,.025f,48.75f*sz_,31,.05f,2.1f);
         for(int i=0;i<6;++i) {
-            color(.88f,.88f,.76f);box((40+i*6)*sx_,.075f,45*sz_,.10f,.025f,6);
-            if(i<4)place(at(43+i*6,45,90),[]{MatrixScope m;glScalef(.75f,.75f,.75f);serviceTruck(0);});
+            color(.88f,.88f,.76f);box((40+i*6)*sx_,.075f,48.75f*sz_,.10f,.025f,2.0f);
+            if(i<4)place(at(43+i*6,48.75f,90),[]{MatrixScope m;glScalef(.75f,.75f,.75f);serviceTruck(0);});
         }
         place(at(11,40),[&]{barrier();});
         place(at(-12,43),[&]{sculpture();});
         for(int i=0;i<10;++i)place(at(-68+i*15,40.5f,i%2?180:0),[i]{MatrixScope m;float f=1+.05f*(i%3);glScalef(f,1,f);bollard();});
         for(int i=0;i<6;++i)place(at(-64+i*23,35.5f,i%2?180:0),[]{bench();});
-        for(int i=0;i<6;++i)place(at(-71+i*21,46,i%2?25:-25),[]{treeBranch(3,1.5f);});
+        for(int i=0;i<6;++i)place(at(-71+i*21,i<4?46:48.5f,i%2?25:-25),[]{treeBranch(3,1.5f);});
         // Low planters and solar shelters add detail without blocking sightlines.
-        for(int i=0;i<7;++i) {
+        for(int i=0;i<4;++i) {
             color(.73f,.72f,.62f);box((-68+i*20)*sx_,.25f,42*sz_,3,.5f,1.2f);
             color(.24f,.43f,.30f);box((-68+i*20)*sx_,.62f,42*sz_,2.8f,.3f,1.0f);
         }
-        for(int i=0;i<5;++i)place(at(47+i*4,18),[]{
+        for(int i=0;i<5;++i)place(at(43+i*6,48,90),[]{
             color(.50f,.58f,.56f);box(0,3,-1,.12f,6,.12f);box(0,3,1,.12f,6,.12f);
             MatrixScope m;glTranslatef(0,6,0);glRotatef(-18,1,0,0);color(.08f,.23f,.32f);box(0,0,0,3.5f,.12f,5);
         });
         // Original mathematical demonstration remains reproducible on terminal roof.
         color(.24f,.34f,.36f);box(-32*sx_,9.6f,30*sz_,.25f,2.8f,.25f);
         mathExhibit();
+        cargoAccessRoad();
     }
 };
 } // namespace team17
