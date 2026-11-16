@@ -43,7 +43,7 @@ inline void barrelRoof() {
     for(int i=n;i>=0;--i) back.push_back({std::cos(kPi*i/n),std::sin(kPi*i/n),-1});
     face(front);face(back);
 }
-// Composite authored module, reused 48 times on the terminal alone.
+// Composite authored module, reused 46 times on the terminal alone.
 inline void windowModule() {
     color(.055f,.22f,.30f);box(0,0,0,2.0f,1.75f,.12f);
     color(.72f,.82f,.83f);box(-1,0,.09f,.10f,1.95f,.18f);box(1,0,.09f,.10f,1.95f,.18f);
