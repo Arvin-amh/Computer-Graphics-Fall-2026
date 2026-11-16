@@ -1,9 +1,48 @@
-Scene colliders: 385
+Scene colliders: 384
 PASS entry security vestibule feet=0.3
+PASS luggage tray approach feet=0.3
 PASS body screening detector feet=0.3
-PASS screened exit into main hall feet=0.3
-PASS information desk approach feet=0.3
-PASS clear aisle beside information feet=0.3
+PASS screened exit directly into check-in hall feet=0.3
+PASS collect screened carry-on baggage feet=0.3
+PASS check-in 1 queue entrance feet=0.3
+PASS passenger counter position feet=0.3
+PASS open luggage handoff edge feet=0.3
+PASS open aisle beside bag-drop conveyor feet=0.3
+PASS walk around check-in counter feet=0.3
+PASS return around belt handoff end feet=0.3
+PASS counter side passage feet=0.3
+PASS left aisle around counter feet=0.3
+PASS clear space behind counter feet=0.3
+PASS check-in 2 queue entrance feet=0.3
+PASS passenger counter position feet=0.3
+PASS open luggage handoff edge feet=0.3
+PASS open aisle beside bag-drop conveyor feet=0.3
+PASS walk around check-in counter feet=0.3
+PASS return around belt handoff end feet=0.3
+PASS counter side passage feet=0.3
+PASS left aisle around counter feet=0.3
+PASS clear space behind counter feet=0.3
+PASS check-in 3 queue entrance feet=0.3
+PASS passenger counter position feet=0.3
+PASS open luggage handoff edge feet=0.3
+PASS open aisle beside bag-drop conveyor feet=0.3
+PASS walk around check-in counter feet=0.3
+PASS return around belt handoff end feet=0.3
+PASS counter side passage feet=0.3
+PASS left aisle around counter feet=0.3
+PASS clear space behind counter feet=0.3
+PASS check-in 4 queue entrance feet=0.3
+PASS passenger counter position feet=0.3
+PASS open luggage handoff edge feet=0.3
+PASS open aisle beside bag-drop conveyor feet=0.3
+PASS walk around check-in counter feet=0.3
+PASS return around belt handoff end feet=0.3
+PASS counter side passage feet=0.3
+PASS left aisle around counter feet=0.3
+PASS clear space behind counter feet=0.3
+PASS check-in before onward departures route feet=0.3
+PASS leave check-in via counter aisle feet=0.3
+PASS onward route after check-in feet=0.3
 PASS west stair approach feet=0.3
 PASS public stair lower landing feet=0.3
 PASS public stair upper landing feet=4.3
@@ -83,14 +122,13 @@ PASS final boarding boundary blocks bypass
 PASS customs wall blocks bypass
 PASS baggage staff boundary blocks bypass
 PASS baggage tunnel not a passenger doorway blocks bypass
-PASS entry inspection east boundary blocks bypass
+PASS entry wall outside inspection doorway blocks bypass
 PASS entry inspection west boundary blocks bypass
-PASS entry inspection exit only through detector blocks bypass
+PASS no direct exit from screening towards stairs blocks bypass
 PASS arrivals cannot bypass entry inspection blocks bypass
-PASS protected baggage bay blocks bypass
-PASS protected baggage bay blocks bypass
-PASS protected baggage bay blocks bypass
-PASS protected baggage bay blocks bypass
+PASS glass at final baggage exit blocks bypass
+PASS final glass joins outer wall blocks bypass
+PASS final glass joins staff partition blocks bypass
 PASS stair clear of facade at x=-34 base=0.3
 PASS stair clear of facade at x=32 base=0.3
 PASS stair clear of facade at x=20 base=4.3
@@ -103,4 +141,4 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-104 route checks passed
+142 route checks passed

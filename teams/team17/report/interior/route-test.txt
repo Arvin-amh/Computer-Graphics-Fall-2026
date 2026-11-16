@@ -17,9 +17,22 @@ int main(){
   if(std::hypot(q.x-x,q.z-z)>.12f)throw std::runtime_error(std::string(label)+" BLOCKED at "+std::to_string(q.x)+","+std::to_string(q.z)+" feet="+std::to_string(q.y));
   ++count;std::cout<<"PASS "<<label<<" feet="<<q.y<<"\n";return q;};
  auto height=[&](glm::vec3 p,float y){if(std::abs(p.y-y)>.06f)throw std::runtime_error("wrong landing height "+std::to_string(p.y));};
- auto p=reach({-18,0,39},-18,32,"entry security vestibule");
- p=reach(p,-18,30.3f,"body screening detector");p=reach(p,-18,28.4f,"screened exit into main hall");
- p=reach(p,-22,28.4f,"information desk approach");p=reach(p,-30,28.4f,"clear aisle beside information");
+ auto p=reach({-18,0,39},-18,32.8f,"entry security vestibule");
+ p=reach(p,-20.5f,31.1f,"luggage tray approach");p=reach(p,-16.7f,32.2f,"body screening detector");
+ p=reach(p,-14,32.5f,"screened exit directly into check-in hall");
+ p=reach(p,-13.9f,29.9f,"collect screened carry-on baggage");
+ auto screened=p;
+ for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){float x=team17::TerminalInterior::counterX(i);
+  auto q=reach(screened,x,32.7f,("check-in "+std::to_string(i+1)+" queue entrance").c_str());
+  q=reach(q,x,28.5f,"passenger counter position");q=reach(q,x+2.6f,28.65f,"open luggage handoff edge");
+  q=reach(q,x+3.5f,27.2f,"open aisle beside bag-drop conveyor");
+  q=reach(q,x+3.5f,25.4f,"walk around check-in counter");
+  q=reach(q,x+3.5f,28.7f,"return around belt handoff end");
+  q=reach(q,x-2.8f,28.2f,"counter side passage");q=reach(q,x-2.8f,25.4f,"left aisle around counter");
+  q=reach(q,x+1.1f,25.2f,"clear space behind counter");
+ }
+ p=reach(screened,-13,28.5f,"check-in before onward departures route");
+ p=reach(p,-16,28.4f,"leave check-in via counter aisle");p=reach(p,-30,28.4f,"onward route after check-in");
  p=reach(p,-30,31.5f,"west stair approach");p=reach(p,-34,31.5f,"public stair lower landing");
  p=reach(p,-34,20.1f,"public stair upper landing");height(p,4.3f);
  p=reach(p,-34,18,"public first-floor corridor");p=reach(p,-28,18,"security approach");
@@ -62,13 +75,13 @@ int main(){
  blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
  blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({24,.3f,24},24,28,"customs wall");
  blocked({0,.3f,25.5f},0,21,"baggage staff boundary");blocked({-10.4f,.3f,29},-10.4f,21,"baggage tunnel not a passenger doorway");
- blocked({-18,.3f,32},-13,32,"entry inspection east boundary");
+ blocked({-18,.3f,31},-13,31,"entry wall outside inspection doorway");
  blocked({-18,.3f,32},-26,32,"entry inspection west boundary");
- blocked({-16,.3f,30},-16,28,"entry inspection exit only through detector");
+ blocked({-18,.3f,30.9f},-18,28,"no direct exit from screening towards stairs");
  blocked({24,.3f,30},10,30,"arrivals cannot bypass entry inspection");
- for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){float x=team17::TerminalInterior::counterX(i)+2.6f;
-  blocked({x,.3f,30},x,26,"protected baggage bay");
- }
+ blocked({-34,.3f,20},-34,16.5f,"glass at final baggage exit");
+ blocked({-39,.3f,19},-39,16.5f,"final glass joins outer wall");
+ blocked({-28.5f,.3f,19},-28.5f,16.5f,"final glass joins staff partition");
  for(auto s:team17::TerminalInterior::flights()){
   float left=s.group==0?-40:40,right=s.group==0?35:68;
   if(s.x-s.width/2-left<1.1f||right-s.x-s.width/2<1.1f)throw std::runtime_error("stair too close to facade");
