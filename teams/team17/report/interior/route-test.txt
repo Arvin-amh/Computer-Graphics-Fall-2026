@@ -18,9 +18,12 @@ int main(){
   ++count;std::cout<<"PASS "<<label<<" feet="<<q.y<<"\n";return q;};
  auto height=[&](glm::vec3 p,float y){if(std::abs(p.y-y)>.06f)throw std::runtime_error("wrong landing height "+std::to_string(p.y));};
  auto p=reach({-18,0,39},-18,32.8f,"entry security vestibule");
- p=reach(p,-20.5f,31.1f,"luggage tray approach");p=reach(p,-16.7f,32.2f,"body screening detector");
+ p=reach(p,-19,31.1f,"entry luggage tray approach");
+ p=reach(p,-18.8f,30.05f,"entry X-ray loading end");
+ p=reach(p,-18.8f,31.8f,"return from tray to body lane");p=reach(p,-16.7f,32.2f,"body screening detector");
  p=reach(p,-14,32.5f,"screened exit directly into check-in hall");
- p=reach(p,-13.9f,29.9f,"collect screened carry-on baggage");
+ p=reach(p,-11.2f,32.5f,"entry X-ray collection approach");
+ p=reach(p,-11.2f,30.05f,"collect screened carry-on baggage");
  auto screened=p;
  for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){float x=team17::TerminalInterior::counterX(i);
   auto q=reach(screened,x,32.7f,("check-in "+std::to_string(team17::TerminalInterior::counterNumber(i))+" queue entrance").c_str());
@@ -69,9 +72,18 @@ int main(){
  }
  auto arrival=reach({28,4.3f,20},28,26,"arrival stair approach");
  arrival=reach(arrival,32,26,"arrival upper landing");arrival=reach(arrival,32,14.7f,"arrival lower landing");height(arrival,.3f);
- arrival=reach(arrival,25,16.5f,"arrival passport queue");arrival=reach(arrival,25,19,"arrival passport opening");
- arrival=reach(arrival,24,24,"between reclaim belts");arrival=reach(arrival,20,24,"green customs approach");arrival=reach(arrival,20,28,"green customs opening");
+ arrival=reach(arrival,23,16.5f,"arrival passport queue");arrival=reach(arrival,23,19,"arrival passport opening");
+ auto reclaim=reach(arrival,23,23,"wide aisle between enlarged reclaim belts");
+ for(float x:{16.4f,22.6f,23.4f,29.4f}){
+  auto q=reach(reclaim,23,27.8f,"front cross aisle around carousels");q=reach(q,x,27.8f,"walk around carousel front");
+  q=reach(q,x,23,"passenger baggage pickup side");q=reach(q,x,27.8f,"return from baggage pickup");
+ }
+ arrival=reach(reclaim,23,27.8f,"reclaim exit cross aisle");
+ auto red=reach(arrival,27.2f,27.8f,"red customs approach");red=reach(red,27.2f,30,"red customs opening");
+ arrival=reach(arrival,20,27.8f,"green customs approach");arrival=reach(arrival,20,30,"green customs opening");
  arrival=reach(arrival,24,32,"public arrivals hall");arrival=reach(arrival,24,37,"arrivals exit");
+ auto kiosk=reach({11,.3f,33.5f},13.35f,33.5f,"self check-in side aisle");
+ kiosk=reach(kiosk,13.35f,32.7f,"second kiosk accessible screen");kiosk=reach(kiosk,13.35f,30,"first kiosk accessible screen");
  auto cip=reach({54,0,38},54,32.8f,"CIP front entrance");cip=reach(cip,42.6f,32.8f,"CIP clear front lobby");
  auto cipUp=[&](glm::vec3 p,float base){
   p=reach(p,42.6f,26.6f,"CIP first-flight lower landing");
@@ -86,9 +98,10 @@ int main(){
   auto q=reach(cip,x+1.1f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.1f,26,"suite doorway");q=reach(q,x+1.8f,25,"bedroom interior");
  }
  auto blocked=[&](glm::vec3 start,float x,float z,const char* label){auto q=walk(start,x,z);if(std::hypot(q.x-x,q.z-z)<.5f)throw std::runtime_error(std::string(label)+" can bypass");++count;std::cout<<"PASS "<<label<<" blocks bypass\n";};
+ blocked({-18.8f,.3f,30.05f},-11.2f,30.05f,"entry X-ray conveyor is not a passenger passage");
  blocked({-30.7f,4.3f,21},-23.2f,21,"upper X-ray conveyor is not a passenger passage");
  blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
- blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({24,.3f,24},24,28,"customs wall");
+ blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({23,.3f,27.8f},23,30,"customs wall");
  blocked({0,.3f,25.5f},0,21,"baggage staff boundary");blocked({-10.4f,.3f,29},-10.4f,21,"baggage tunnel not a passenger doorway");
  blocked({-18,.3f,31},-13,31,"entry wall outside inspection doorway");
  blocked({-18,.3f,32},-26,32,"entry inspection west boundary");
@@ -102,6 +115,14 @@ int main(){
   if(s.x-s.width/2-left<1.1f||right-s.x-s.width/2<1.1f)throw std::runtime_error("stair too close to facade");
   ++count;std::cout<<"PASS stair clear of facade at x="<<s.x<<" base="<<s.base<<"\n";
  }
+ for(auto feed:team17::TerminalInterior::reclaimFeeds()){
+  if(feed.y-feed.w/2>=14 || feed.y+feed.w/2<19.5f || feed.z<1)throw std::runtime_error("reclaim feed disconnected from airside or carousel");
+  ++count;std::cout<<"PASS reclaim feed continuous from outside facade at x="<<feed.x<<"\n";
+  blocked({feed.x,.3f,13},feed.x,16,"reclaim feed is not a passenger entrance");
+ }
+ auto stair=team17::TerminalInterior::flights()[1];
+ if(stair.x-stair.width/2-.135f<=30.0f)throw std::runtime_error("arrival handrail touches stairwell wall");
+ ++count;std::cout<<"PASS arrival stair and handrail clear of side wall\n";
  const auto belts=team17::TerminalInterior::baggageBelts();std::vector<bool> connected(belts.size(),false);connected.back()=true;
  auto overlap=[](glm::vec4 a,glm::vec4 b){return std::abs(a.x-b.x)<=(a.z+b.z)/2+.01f&&std::abs(a.y-b.y)<=(a.w+b.w)/2+.01f;};
  for(size_t pass=0;pass<belts.size();++pass)for(size_t a=0;a<belts.size();++a)for(size_t b=0;b<belts.size();++b)if(connected[a]&&overlap(belts[a],belts[b]))connected[b]=true;

@@ -1,8 +1,11 @@
-Scene colliders: 382
+Scene colliders: 385
 PASS entry security vestibule feet=0.3
-PASS luggage tray approach feet=0.3
+PASS entry luggage tray approach feet=0.3
+PASS entry X-ray loading end feet=0.3
+PASS return from tray to body lane feet=0.3
 PASS body screening detector feet=0.3
 PASS screened exit directly into check-in hall feet=0.3
+PASS entry X-ray collection approach feet=0.3
 PASS collect screened carry-on baggage feet=0.3
 PASS check-in 2 queue entrance feet=0.3
 PASS passenger counter position feet=0.3
@@ -91,11 +94,33 @@ PASS arrival upper landing feet=4.3
 PASS arrival lower landing feet=0.3
 PASS arrival passport queue feet=0.3
 PASS arrival passport opening feet=0.3
-PASS between reclaim belts feet=0.3
+PASS wide aisle between enlarged reclaim belts feet=0.3
+PASS front cross aisle around carousels feet=0.3
+PASS walk around carousel front feet=0.3
+PASS passenger baggage pickup side feet=0.3
+PASS return from baggage pickup feet=0.3
+PASS front cross aisle around carousels feet=0.3
+PASS walk around carousel front feet=0.3
+PASS passenger baggage pickup side feet=0.3
+PASS return from baggage pickup feet=0.3
+PASS front cross aisle around carousels feet=0.3
+PASS walk around carousel front feet=0.3
+PASS passenger baggage pickup side feet=0.3
+PASS return from baggage pickup feet=0.3
+PASS front cross aisle around carousels feet=0.3
+PASS walk around carousel front feet=0.3
+PASS passenger baggage pickup side feet=0.3
+PASS return from baggage pickup feet=0.3
+PASS reclaim exit cross aisle feet=0.3
+PASS red customs approach feet=0.3
+PASS red customs opening feet=0.3
 PASS green customs approach feet=0.3
 PASS green customs opening feet=0.3
 PASS public arrivals hall feet=0.3
 PASS arrivals exit feet=0
+PASS self check-in side aisle feet=0.3
+PASS second kiosk accessible screen feet=0.3
+PASS first kiosk accessible screen feet=0.3
 PASS CIP front entrance feet=0.3
 PASS CIP clear front lobby feet=0.3
 PASS CIP first-flight lower landing feet=0.3
@@ -120,6 +145,7 @@ PASS bedroom interior feet=8.3
 PASS suite 303 approach feet=8.3
 PASS suite doorway feet=8.3
 PASS bedroom interior feet=8.3
+PASS entry X-ray conveyor is not a passenger passage blocks bypass
 PASS upper X-ray conveyor is not a passenger passage blocks bypass
 PASS security wall blocks bypass
 PASS passport wall blocks bypass
@@ -141,8 +167,13 @@ PASS stair clear of facade at x=42.6 base=0.3
 PASS stair clear of facade at x=45.3 base=2.3
 PASS stair clear of facade at x=42.6 base=4.3
 PASS stair clear of facade at x=45.3 base=6.3
+PASS reclaim feed continuous from outside facade at x=19.6
+PASS reclaim feed is not a passenger entrance blocks bypass
+PASS reclaim feed continuous from outside facade at x=26.4
+PASS reclaim feed is not a passenger entrance blocks bypass
+PASS arrival stair and handrail clear of side wall
 PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-146 route checks passed
+177 route checks passed

@@ -15,7 +15,7 @@
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "3.9 MB in 43 files (limit 15 MB)"
+      "detail": "4.3 MB in 49 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -27,13 +27,13 @@
       "id": "speed",
       "title": "fast enough",
       "status": "PASS",
-      "detail": "draw() 3.02 ms on average, 4.49 ms at most"
+      "detail": "draw() 3.07 ms on average, 4.42 ms at most"
     },
     {
       "id": "budget",
       "title": "vertex budget",
       "status": "PASS",
-      "detail": "97 353 of 100 000 vertices per frame"
+      "detail": "99 749 of 100 000 vertices per frame"
     },
     {
       "id": "bounds",
@@ -57,7 +57,7 @@
       "id": "textures",
       "title": "textures",
       "status": "PASS",
-      "detail": "1 of 16 textures, 397 colliders"
+      "detail": "1 of 16 textures, 400 colliders"
     },
     {
       "id": "gate",
@@ -73,13 +73,13 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 4054426,
-    "files": 43,
-    "draw_ms_avg": 3.02412969,
-    "draw_ms_max": 4.485583,
-    "update_ms_avg": 0.000226311111,
-    "vertices": 97353,
-    "primitives": 25652,
+    "folder_bytes": 4552112,
+    "files": 49,
+    "draw_ms_avg": 3.06962641,
+    "draw_ms_max": 4.419458,
+    "update_ms_avg": 0.000148588889,
+    "vertices": 99749,
+    "primitives": 26238,
     "moving_geometry": false,
     "lights_day": 0,
     "lights_night": 0
