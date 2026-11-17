@@ -13,8 +13,10 @@ public:
     struct ColliderBox{glm::vec3 minimum,maximum;};
     struct Part{glm::vec3 p,size,tint;int group,level;bool solid;};
     struct Flight{float x,z,base;int direction,group,lower;int steps=20;float width=3.6f;};
-    static constexpr int kCheckInCount=4;
-    static float counterX(int i){return -13.0f+i*8;}
+    static constexpr int kCheckInCount=3;
+    static float counterX(int i){return -5.0f+i*8;}
+    static int counterNumber(int i){return i+2;}
+    static constexpr float kInformationX=-25.2f,kInformationZ=31.9f;
     static std::array<Flight,7> flights(){return {{{-34,30.5f,.3f,-1,0,0},{32,15.3f,.3f,1,0,0},{20,31,4.3f,-1,0,1},
         {42.6f,25.8f,.3f,-1,1,0,10,2.2f},{45.3f,21.3f,2.3f,1,1,0,10,2.2f},
         {42.6f,25.8f,4.3f,-1,1,1,10,2.2f},{45.3f,21.3f,6.3f,1,1,1,10,2.2f}}};}
@@ -77,7 +79,7 @@ public:
                 out.push_back({{std::min(p.x,q.x)-.04f,std::min(p.y,q.y),std::min(p.z,q.z)-.04f},{std::max(p.x,q.x)+.04f,std::max(p.y,q.y)+2.2f,std::max(p.z,q.z)+.04f}});}
         }
         for(float x:{-12.0f,8.0f,28.0f})for(int side:{-1,1})out.push_back({{x+side*1.4f-.04f,4.3f,11},{x+side*1.4f+.04f,6.5f,14.2f}});
-        out.push_back({{-10.1f,.3f,29.2f},{-7.9f,1.55f,31.8f}}); // information desk, outside circulation
+        out.push_back({{kInformationX-.7f,.3f,kInformationZ-1.2f},{kInformationX+.7f,1.55f,kInformationZ+1.2f}}); // information desk in the corner west of entry screening
         out.push_back({{34.8f,4.3f,27.86f},{40.2f,6.5f,27.94f}});
         out.push_back({{34.8f,4.3f,31.06f},{40.2f,6.5f,31.14f}});
         out.push_back({{-39.8f,.3f,17.66f},{-28.0f,3.55f,17.74f}}); // glass at final baggage exit only
@@ -245,25 +247,25 @@ private:
             at(x,.3f,27,[&,i]{
                 color(.32f,.24f,.17f);box(0,1.23f,0,3.55f,.10f,1.3f);at(-.9f,1.28f,0,[]{InteriorProps::monitor();});
                 color(.14f,.27f,.30f);box(.9f,1.3f,.15f,.45f,.06f,.35f);
-                label("CHECK-IN "+std::to_string(i+1),i<2?"ECONOMY":"BUSINESS / PRIORITY",0,2.1f,-.1f,4.5f);
+                label("CHECK-IN "+std::to_string(counterNumber(i)),i==0?"ECONOMY":"BUSINESS / PRIORITY",0,2.1f,-.1f,4.5f);
                 at(0,0,3.2f,[]{InteriorProps::queue(3.4f,4);});
-                if(i%2==0)at(0,0,-1.4f,[]{InteriorProps::person(0);});
+                if(i%2==1)at(0,0,-1.4f,[]{InteriorProps::person(0);});
             });
             at(x+2.6f,1.06f,26,[i]{InteriorProps::bag(.18f+i*.06f,.32f,.43f);});
         }
         for(float x:{-32.5f,-41.8f})at(x,1.06f,16.5f,[]{InteriorProps::bag(.74f,.32f,.16f);});
         label("BAGGAGE HANDLING","BELTS TO AIRSIDE",-12,3.3f,24.4f,9);
-        at(-9,.3f,30.5f,[&]{glRotatef(-60,0,1,0);props_.desk("INFORMATION","CHECK-IN / BAG DROP FIRST",2.2f);});
+        at(kInformationX,.3f,kInformationZ,[&]{glRotatef(-90,0,1,0);props_.desk("INFORMATION","CHECK-IN / BAG DROP FIRST",2.2f);});
         for(int i=0;i<2;++i)at(14.3f,.3f,29.5f+i*3,[&]{color(.58f,.65f,.64f);box(0,.7f,0,.65f,1.4f,.6f);at(0,1.25f,0,[]{InteriorProps::monitor();});label("SELF CHECK-IN","BAG DROP",0,1.95f,0,3);});
         entrySecurity();
         label("ENTRY SECURITY","BAGGAGE / BODY CHECK",-18,3.2f,33.2f,8);
-        label("INFORMATION","CHECK-IN / BAG DROP FIRST",-9,3.15f,30.5f,6,-60);
+        label("INFORMATION","PASSENGER ASSISTANCE",kInformationX,3.15f,kInformationZ,3.6f,-90);
         label("AFTER CHECK-IN","DEPARTURES / LEVEL 1",-34,3.15f,31.8f,7);
         // Gold: screening -> check-in. Blue: only the onward route after check-in.
         arrow(-18,.325f,33.3f,0,{.96f,.69f,.13f},.55f);arrow(-17.6f,.325f,32.2f,-90,{.96f,.69f,.13f});
         arrow(-14,.325f,32.5f,-90,{.96f,.69f,.13f});
         for(int i=0;i<kCheckInCount;++i)arrow(counterX(i),.325f,30.6f,0,{.96f,.69f,.13f});
-        label("CHECK-IN 1-4 / BAG DROP","BEFORE DEPARTURES UPSTAIRS",-5,3.2f,32.9f,9,-90);
+        label("CHECK-IN 2-4 / BAG DROP","BEFORE DEPARTURES UPSTAIRS",-5,3.2f,32.9f,9,-90);
         for(float x:{-16.0f,-23.0f,-29.0f})arrow(x,.325f,28.4f,90,{.20f,.65f,.96f});
         arrow(-30,.325f,30.5f,180,{.20f,.65f,.96f});arrow(-32,.325f,31.5f,90,{.20f,.65f,.96f});
         label("ARRIVAL PASSPORT","ALL PASSPORTS / E-GATE",25,3.2f,17.8f,7,180);

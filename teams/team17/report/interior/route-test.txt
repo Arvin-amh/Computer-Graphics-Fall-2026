@@ -23,7 +23,7 @@ int main(){
  p=reach(p,-13.9f,29.9f,"collect screened carry-on baggage");
  auto screened=p;
  for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){float x=team17::TerminalInterior::counterX(i);
-  auto q=reach(screened,x,32.7f,("check-in "+std::to_string(i+1)+" queue entrance").c_str());
+  auto q=reach(screened,x,32.7f,("check-in "+std::to_string(team17::TerminalInterior::counterNumber(i))+" queue entrance").c_str());
   q=reach(q,x,28.5f,"passenger counter position");q=reach(q,x+2.6f,28.65f,"open luggage handoff edge");
   q=reach(q,x+3.5f,27.2f,"open aisle beside bag-drop conveyor");
   q=reach(q,x+3.5f,25.4f,"walk around check-in counter");
@@ -31,8 +31,13 @@ int main(){
   q=reach(q,x-2.8f,28.2f,"counter side passage");q=reach(q,x-2.8f,25.4f,"left aisle around counter");
   q=reach(q,x+1.1f,25.2f,"clear space behind counter");
  }
- p=reach(screened,-13,28.5f,"check-in before onward departures route");
+ auto cleared=reach(screened,-13,27,"removed check-in 1 leaves open floor");
+ cleared=reach(cleared,-10.4f,26,"removed check-in 1 belt leaves clear passage");
+ p=reach(screened,team17::TerminalInterior::counterX(0),28.5f,"check-in before onward departures route");
  p=reach(p,-16,28.4f,"leave check-in via counter aisle");p=reach(p,-30,28.4f,"onward route after check-in");
+ p=reach(p,-28,31.9f,"corner information approach outside stair lane");
+ p=reach(p,-26.7f,31.9f,"information desk customer position");
+ p=reach(p,-28,31.9f,"leave information desk");
  p=reach(p,-30,31.5f,"west stair approach");p=reach(p,-34,31.5f,"public stair lower landing");
  p=reach(p,-34,20.1f,"public stair upper landing");height(p,4.3f);
  p=reach(p,-34,18,"public first-floor corridor");p=reach(p,-28,18,"security approach");
@@ -90,7 +95,7 @@ int main(){
  const auto belts=team17::TerminalInterior::baggageBelts();std::vector<bool> connected(belts.size(),false);connected.back()=true;
  auto overlap=[](glm::vec4 a,glm::vec4 b){return std::abs(a.x-b.x)<=(a.z+b.z)/2+.01f&&std::abs(a.y-b.y)<=(a.w+b.w)/2+.01f;};
  for(size_t pass=0;pass<belts.size();++pass)for(size_t a=0;a<belts.size();++a)for(size_t b=0;b<belts.size();++b)if(connected[a]&&overlap(belts[a],belts[b]))connected[b]=true;
- for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){if(!connected[i])throw std::runtime_error("disconnected check-in belt");++count;std::cout<<"PASS counter "<<i+1<<" conveyor connected to airside outlet\n";}
+ for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){if(!connected[i])throw std::runtime_error("disconnected check-in belt");++count;std::cout<<"PASS counter "<<team17::TerminalInterior::counterNumber(i)<<" conveyor connected to airside outlet\n";}
  if(belts.back().x-belts.back().z/2>=-40)throw std::runtime_error("belt does not exit terminal");
  ++count;std::cout<<"PASS baggage conveyor extends outside terminal facade\n";
  std::cout<<count<<" route checks passed\n";

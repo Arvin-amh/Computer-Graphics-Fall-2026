@@ -1,18 +1,9 @@
-Scene colliders: 384
+Scene colliders: 380
 PASS entry security vestibule feet=0.3
 PASS luggage tray approach feet=0.3
 PASS body screening detector feet=0.3
 PASS screened exit directly into check-in hall feet=0.3
 PASS collect screened carry-on baggage feet=0.3
-PASS check-in 1 queue entrance feet=0.3
-PASS passenger counter position feet=0.3
-PASS open luggage handoff edge feet=0.3
-PASS open aisle beside bag-drop conveyor feet=0.3
-PASS walk around check-in counter feet=0.3
-PASS return around belt handoff end feet=0.3
-PASS counter side passage feet=0.3
-PASS left aisle around counter feet=0.3
-PASS clear space behind counter feet=0.3
 PASS check-in 2 queue entrance feet=0.3
 PASS passenger counter position feet=0.3
 PASS open luggage handoff edge feet=0.3
@@ -40,9 +31,14 @@ PASS return around belt handoff end feet=0.3
 PASS counter side passage feet=0.3
 PASS left aisle around counter feet=0.3
 PASS clear space behind counter feet=0.3
+PASS removed check-in 1 leaves open floor feet=0.3
+PASS removed check-in 1 belt leaves clear passage feet=0.3
 PASS check-in before onward departures route feet=0.3
 PASS leave check-in via counter aisle feet=0.3
 PASS onward route after check-in feet=0.3
+PASS corner information approach outside stair lane feet=0.3
+PASS information desk customer position feet=0.3
+PASS leave information desk feet=0.3
 PASS west stair approach feet=0.3
 PASS public stair lower landing feet=0.3
 PASS public stair upper landing feet=4.3
@@ -136,9 +132,8 @@ PASS stair clear of facade at x=42.6 base=0.3
 PASS stair clear of facade at x=45.3 base=2.3
 PASS stair clear of facade at x=42.6 base=4.3
 PASS stair clear of facade at x=45.3 base=6.3
-PASS counter 1 conveyor connected to airside outlet
 PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-142 route checks passed
+137 route checks passed
