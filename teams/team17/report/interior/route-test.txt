@@ -40,6 +40,15 @@ int main(){
  p=reach(p,-28,31.9f,"leave information desk");
  p=reach(p,-30,31.5f,"west stair approach");p=reach(p,-34,31.5f,"public stair lower landing");
  p=reach(p,-34,20.1f,"public stair upper landing");height(p,4.3f);
+ auto upperLanding=p;
+ auto tray=reach(upperLanding,-31,21,"upper screening luggage approach");
+ tray=reach(tray,-30.7f,21,"upper X-ray tray loading end");
+ tray=reach(tray,-31,18,"return to body screening lane");
+ tray=reach(tray,-28,18,"body gate approach after placing luggage");
+ tray=reach(tray,-24,18,"body gate separate from luggage belt");
+ tray=reach(tray,-23.2f,21,"collect carry-on after upper X-ray");
+ tray=reach(tray,-23.2f,18,"return to passport lane after collecting bag");
+ tray=reach(tray,-18,18,"passport opening after baggage collection");
  p=reach(p,-34,18,"public first-floor corridor");p=reach(p,-28,18,"security approach");
  p=reach(p,-24,18,"security detector opening");p=reach(p,-18,18,"passport opening");
  auto secured=p;
@@ -77,6 +86,7 @@ int main(){
   auto q=reach(cip,x+1.1f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.1f,26,"suite doorway");q=reach(q,x+1.8f,25,"bedroom interior");
  }
  auto blocked=[&](glm::vec3 start,float x,float z,const char* label){auto q=walk(start,x,z);if(std::hypot(q.x-x,q.z-z)<.5f)throw std::runtime_error(std::string(label)+" can bypass");++count;std::cout<<"PASS "<<label<<" blocks bypass\n";};
+ blocked({-30.7f,4.3f,21},-23.2f,21,"upper X-ray conveyor is not a passenger passage");
  blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
  blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({24,.3f,24},24,28,"customs wall");
  blocked({0,.3f,25.5f},0,21,"baggage staff boundary");blocked({-10.4f,.3f,29},-10.4f,21,"baggage tunnel not a passenger doorway");

@@ -158,8 +158,14 @@ private:
         wallH(25.8f,15,34.8f,.3f,3.7f,{{20,2.6f,2.8f},{27.2f,2.6f,2.8f}});
         for(float x:{20.5f,27.2f})add(x,.90f,21.2f,5.6f,1.2f,2.6f,{.23f,.36f,.38f});
         // L1: public landing -> security -> passport -> secure retail/concourse.
-        level=1;wallV(-27,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f}});wallV(-20,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f}});
+        level=1;wallV(-27,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f},{21,1.9f,2.5f}});wallV(-20,14.2f,33.8f,4.3f,3.7f,{{18,3,2.8f}});
         wallH(16,-19.9f,34.8f,4.3f,3.7f,{{-12,2.6f,2.8f},{8,2.6f,2.8f},{28,2.6f,2.8f}});
+        // Separate carry-on opening: the belt crosses the wall beside the body gate.
+        add(-27,5.10f,21,6.4f,.24f,1.3f,{.20f,.32f,.35f});
+        for(float x:{-29.6f,-24.4f})for(int side:{-1,1})add(x,4.64f,21+side*.48f,.12f,.68f,.12f,rail,false);
+        // Open scanner tunnel, rather than an opaque block hiding the luggage.
+        for(int side:{-1,1})add(-27,5.82f,21+side*.76f,1.8f,1.2f,.14f,{.57f,.65f,.65f},false);
+        add(-27,6.47f,21,1.8f,.14f,1.66f,{.57f,.65f,.65f},false);
         // A real walk-in shop, with three multi-tier shelves and clear aisles.
         wallV(-16,22,33.8f,4.3f,3.0f,{});wallV(4,22,33.8f,4.3f,3.0f,{});
         wallH(22,-16,4,4.3f,3.0f,{{-4,4,2.7f}});
@@ -306,11 +312,19 @@ private:
         label("SECURITY SCREENING","BOARDING PASS REQUIRED",-27,7.2f,18,7,-90);
         at(-25.8f,4.3f,18,[]{glRotatef(-90,0,1,0);
             color(.60f,.68f,.67f);box(-.95f,1.15f,0,.12f,2.3f,.5f);box(.95f,1.15f,0,.12f,2.3f,.5f);box(0,2.35f,0,2,.15f,.5f);
-            color(.16f,.27f,.30f);box(2.8f,.7f,0,1.2f,.30f,3.2f);box(2.8f,1.4f,-.5f,1.3f,1.1f,1.3f);
-            color(.73f,.78f,.73f);box(2.8f,.9f,.8f,.7f,.08f,.55f);
         });
+        color(.08f,.15f,.18f);box(-27,5.24f,21,6.3f,.035f,1.18f);
+        // Tray rails and two shallow trays make loading / collection ends legible.
+        for(int side:{-1,1}){color(.57f,.65f,.65f);box(-27,5.31f,21+side*.66f,6.4f,.10f,.055f);}
+        for(float x:{-29.1f,-24.7f}){
+            color(.69f,.75f,.72f);box(x,5.29f,21,.88f,.055f,.85f);
+            for(int side:{-1,1}){box(x+side*.43f,5.35f,21,.045f,.12f,.85f);box(x,5.35f,21+side*.41f,.88f,.12f,.045f);}
+        }
+        at(-24.7f,5.32f,21,[]{glScalef(.68f,.68f,.68f);InteriorProps::bag(.22f,.35f,.48f);});
+        label("LUGGAGE X-RAY","PLACE BAGS / TRAYS",-29.2f,6.85f,21,3.2f,-90);
+        label("COLLECT LUGGAGE","AFTER BODY SCREENING",-24.6f,6.85f,21,3.2f,90);
         label("PASSPORT CONTROL","ALL PASSPORTS / CITIZENS",-20,7.2f,18,7,-90);
-        at(-22,4.3f,21,[&]{props_.desk("PASSPORT","DOCUMENT READER",2.5f);});
+        at(-22,4.3f,25,[&]{props_.desk("PASSPORT","DOCUMENT READER",2.5f);});
         at(-24,4.3f,15.3f,[]{InteriorProps::person(0);});
         label("DUTY FREE","WALK-IN SHOP / CHECKOUT",-4,7.2f,21.9f,10,180);
         for(float x:{-13.0f,-7.0f,-1.0f})for(int row=0;row<3;++row)for(int i=0;i<3;++i){

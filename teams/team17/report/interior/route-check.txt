@@ -1,4 +1,4 @@
-Scene colliders: 380
+Scene colliders: 382
 PASS entry security vestibule feet=0.3
 PASS luggage tray approach feet=0.3
 PASS body screening detector feet=0.3
@@ -42,6 +42,14 @@ PASS leave information desk feet=0.3
 PASS west stair approach feet=0.3
 PASS public stair lower landing feet=0.3
 PASS public stair upper landing feet=4.3
+PASS upper screening luggage approach feet=4.3
+PASS upper X-ray tray loading end feet=4.3
+PASS return to body screening lane feet=4.3
+PASS body gate approach after placing luggage feet=4.3
+PASS body gate separate from luggage belt feet=4.3
+PASS collect carry-on after upper X-ray feet=4.3
+PASS return to passport lane after collecting bag feet=4.3
+PASS passport opening after baggage collection feet=4.3
 PASS public first-floor corridor feet=4.3
 PASS security approach feet=4.3
 PASS security detector opening feet=4.3
@@ -112,6 +120,7 @@ PASS bedroom interior feet=8.3
 PASS suite 303 approach feet=8.3
 PASS suite doorway feet=8.3
 PASS bedroom interior feet=8.3
+PASS upper X-ray conveyor is not a passenger passage blocks bypass
 PASS security wall blocks bypass
 PASS passport wall blocks bypass
 PASS final boarding boundary blocks bypass
@@ -136,4 +145,4 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-137 route checks passed
+146 route checks passed
