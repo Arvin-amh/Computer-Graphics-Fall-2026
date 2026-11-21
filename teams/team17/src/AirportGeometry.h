@@ -15,6 +15,18 @@ inline void color(float r,float g,float b) { glColor3f(r,g,b); }
 inline void box(float x,float y,float z,float w,float h,float d) {
     MatrixScope m; glTranslatef(x,y,z); glScalef(w,h,d); shapes::box(1,1,1);
 }
+// Convex caps preserve the same cylinder silhouette without redundant fan triangles.
+inline void closedCylinder(float radius,float height,int n=8) {
+    glBegin(GL_QUAD_STRIP);for(int i=0;i<=n;++i){float a=2*kPi*i/n;glNormal3f(std::cos(a),0,-std::sin(a));
+        glVertex3f(radius*std::cos(a),height,-radius*std::sin(a));glVertex3f(radius*std::cos(a),0,-radius*std::sin(a));}glEnd();
+    for(int end:{0,1}){glNormal3f(0,end?1:-1,0);glBegin(GL_POLYGON);
+        for(int i=0;i<n;++i){float a=(end?1:-1)*2*kPi*i/n;glVertex3f(radius*std::cos(a),end*height,-radius*std::sin(a));}glEnd();}
+}
+struct GlassScope {
+    GlassScope(){glPushAttrib(GL_ENABLE_BIT|GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT|GL_CURRENT_BIT);
+        glDisable(GL_LIGHTING);glDisable(GL_TEXTURE_2D);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);}
+    ~GlassScope(){glPopAttrib();}
+};
 // Opaque facade behind window modules; keep a genuine central door opening.
 inline void facadeWithDoor(float width,float height,float z,float doorHeight=2.8f) {
     constexpr float opening=4.4f;
@@ -60,17 +72,18 @@ inline void facadeTrim(float x,float y,float w,float h){
     face({{l,b,.18f},{l,t,.18f},{l,t,0},{l,b,0}});face({{r,b,0},{r,t,0},{r,t,.18f},{r,b,.18f}});
 }
 inline void windowModule() {
-    color(.055f,.22f,.30f);face({{-1,-.875f,.06f},{1,-.875f,.06f},{1,.875f,.06f},{-1,.875f,.06f}});
+    {GlassScope glass;glColor4f(.32f,.65f,.73f,.16f);glBegin(GL_QUADS);
+        glVertex3f(-1,-.875f,.06f);glVertex3f(1,-.875f,.06f);glVertex3f(1,.875f,.06f);glVertex3f(-1,.875f,.06f);glEnd();}
     color(.72f,.82f,.83f);facadeTrim(-1,0,.10f,1.95f);facadeTrim(1,0,.10f,1.95f);
     facadeTrim(0,-.92f,2.1f,.10f);facadeTrim(0,.92f,2.1f,.10f);facadeTrim(0,0,.07f,1.8f);
 }
 inline void bollard() {
-    color(.14f,.20f,.24f);shapes::cylinder(.14f,.65f,8);
+    color(.14f,.20f,.24f);closedCylinder(.14f,.65f,8);
     color(.93f,.70f,.24f);box(0,.56f,0,.25f,.08f,.25f);
     color(.70f,.76f,.76f);box(0,.04f,0,.40f,.08f,.40f);
 }
 inline void runwayLamp() {
-    color(.30f,.36f,.39f);shapes::cylinder(.22f,.16f,8);
+    color(.30f,.36f,.39f);closedCylinder(.22f,.16f,8);
     color(.97f,.77f,.22f);box(0,.23f,0,.28f,.14f,.28f);
     color(.12f,.20f,.22f);box(0,.08f,0,.55f,.08f,.50f);
 }
@@ -80,7 +93,7 @@ inline void bench() {
 }
 // Optional recursive hierarchy: depth 3, 15 branches and 8 low-poly leaf clusters.
 inline void treeBranch(int depth,float length) {
-    color(.35f,.23f,.15f);shapes::cylinder(.07f*length,length,6);
+    color(.35f,.23f,.15f);closedCylinder(.07f*length,length,6);
     if(depth==0) {MatrixScope m;glTranslatef(0,length,0);color(.22f,.43f,.31f);shapes::sphere(.65f*length,6,4);return;}
     for(int sign:{-1,1}) {MatrixScope m;glTranslatef(0,length,0);glRotatef(sign*29.0f,0,0,1);treeBranch(depth-1,length*.65f);}
 }

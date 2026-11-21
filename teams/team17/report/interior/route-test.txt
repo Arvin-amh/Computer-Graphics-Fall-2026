@@ -1,13 +1,15 @@
 // These paths run against the exact structure registered by TerminalInterior::init.
 #include "TerminalInterior.h"
+#include "AirportOperations.h"
 #include "engine/Collision.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
 int main(){
- std::cout<<"Scene colliders: "<<team17::TerminalInterior::collisionLayout().size()<<"\n";
+ std::cout<<"Route-world colliders: "<<team17::TerminalInterior::collisionLayout().size()+team17::AirportOperations::collisionLayout().size()<<" (external hangar not on these routes)\n";
  citylab::CollisionWorld world;world.setBounds(-80,80,-50,50);
  for(const auto& b:team17::TerminalInterior::collisionLayout())world.add({b.minimum,b.maximum},"team17");
+ for(const auto& b:team17::AirportOperations::collisionLayout())world.add({b.a,b.b},"team17");
  auto walk=[&](glm::vec3 p,float x,float z){
   for(int i=0;i<5000;++i){glm::vec2 d{x-p.x,z-p.z};float n=glm::length(d);if(n<.025f)return p;
    auto q=world.move(p,d*std::min(.05f/n,1.f));if(glm::length(q-p)<.00001f)return q;p=q;}
@@ -71,19 +73,23 @@ int main(){
   q=reach(q,door.x+.4f,door.z,"open doorway into aircraft lobby");height(q,door.y);
   q=reach(q,plane.x,door.z,"aircraft boarding lobby");
   q=reach(q,plane.x,plane.z-2.0f,"walkable cabin aisle between seats");height(q,door.y);
+  q=reach(q,plane.x,plane.z+7.8f,"cockpit through small open door");height(q,door.y);
   q=reach(q,plane.x,door.z,"return through aircraft aisle");q=reach(q,door.x,door.z,"return through aircraft door");
   q=reach(q,turn.x,turn.z,"return into jet bridge turning area");return q;
  };
  gate=board(gate,0);
- for(int i=1;i<3;++i){float x=-12+i*20,arm=-25+i*25;
+ for(int i=1;i<3;++i){float x=team17::TerminalInterior::gateX(i),arm=-25+i*25;
   auto q=reach(secured,x,18,("gate A0"+std::to_string(i+1)+" approach").c_str());
   q=reach(q,x,14.5f,"final check opening");q=reach(q,x,9,"raised departure link");q=reach(q,arm,9,"assigned concourse bay");
   q=reach(q,arm,7,"open jet bridge junction");q=board(q,i);
  }
- auto arrival=reach({28,4.3f,20},28,17,"arrival stair approach");
+ auto arrival=reach({24,4.3f,20},24,31.5f,"arrival passport approach from A03 left of new corridor");
+ arrival=reach(arrival,27.75f,31.3f,"upstairs passport customer position");
+ arrival=reach(arrival,29.25f,31.3f,"passport exit to dedicated corridor entrance");
+ arrival=reach(arrival,29.25f,28.3f,"checked passport corridor opening");
+ arrival=reach(arrival,28.4f,22,"corridor parallel to stair");arrival=reach(arrival,28.4f,17,"corridor turning landing");
  arrival=reach(arrival,32,17,"arrival upper landing");arrival=reach(arrival,32,28.5f,"arrival lower landing");height(arrival,.3f);
- arrival=reach(arrival,32.2f,28.9f,"arrival passport queue beside lower landing");
- arrival=reach(arrival,30.7f,28.5f,"side-entry passport approach");
+ arrival=reach(arrival,30.7f,28.5f,"side-entry reclaim approach clear of downstairs passport desk");
  arrival=reach(arrival,28.9f,28,"side-entry door into reclaim without crossing a feed belt");
  arrival=reach(arrival,23,27.8f,"reclaim front cross aisle");
  auto reclaim=reach(arrival,23,23,"wide aisle between enlarged reclaim belts");
@@ -110,7 +116,29 @@ int main(){
  for(int i=0;i<3;++i){float x=50.45f+i*6.9f;
   auto q=reach(cip,x+1.1f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.1f,26,"suite doorway");q=reach(q,x+1.8f,25,"bedroom interior");
  }
+ // New waiting lounge: clear entrance, cross aisle, TV-facing seats and food-stair route.
+ auto lounge=reach({16,4.3f,20.5f},16,27.5f,"waiting lounge approach beside food stair");
+ lounge=reach(lounge,9.8f,27.5f,"cross aisle between TV-facing bench banks");
+ lounge=reach(lounge,6.5f,27.5f,"front of lounge seats towards television");
+ lounge=reach(lounge,6.5f,32.3f,"front row lounge circulation");
+ lounge=reach(lounge,12.8f,32.3f,"water station approach");
+ auto exchange=reach(screened,-12,27,"currency exchange approach after entry screening");
+ exchange=reach(exchange,-18.1f,24.5f,"exchange counter two customer position");
+ exchange=reach(exchange,-22.2f,24.5f,"exchange counter one customer position");
+ auto staff=reach({-14.3f,.3f,21},-16.5f,21,"exchange staff doorway");
+ staff=reach(staff,-18.1f,22,"exchange second teller workspace");staff=reach(staff,-22.2f,22,"exchange first teller workspace");
+ auto cargo=reach({65.8f,0,8},65.8f,3.8f,"cargo separate staff entrance");height(cargo,.3f);
+ cargo=reach(cargo,55,1,"cargo clear dispatch aisle");cargo=reach(cargo,55,-7.8f,"cargo approach to loaded storage racks");
+ cargo=reach(cargo,51.5f,-7.8f,"cargo receiving aisle");cargo=reach(cargo,51.5f,7,"cargo open receiving bay");
+ auto tower=reach({66,0,-20},66,-23,"tower entrance approach");tower=reach(tower,66,-25.4f,"tower ground elevator cab entrance");height(tower,.4f);
+ auto cab=reach({69,15.85f,-25},70,-23,"tower upper landing and observation aisle");
+ cab=reach(cab,64,-23,"tower upper circulation in front of consoles");
  auto blocked=[&](glm::vec3 start,float x,float z,const char* label){auto q=walk(start,x,z);if(std::hypot(q.x-x,q.z-z)<.5f)throw std::runtime_error(std::string(label)+" can bypass");++count;std::cout<<"PASS "<<label<<" blocks bypass\n";};
+ blocked({25,4.3f,22},29,22,"arrival corridor wall prevents bypass of passport");
+ blocked({-22.2f,.3f,24.5f},-22.2f,22,"exchange service glass prevents walking through hatch");
+ blocked({55,.3f,-7.8f},55,-11.5f,"cargo occupied pallet rack");
+ blocked({63,.3f,7},63,3,"cargo real front pier");
+ blocked({64,15.85f,-23},60, -23,"tower glazing boundary");
  blocked({-18.8f,.3f,30.05f},-11.2f,30.05f,"entry X-ray conveyor is not a passenger passage");
  blocked({-30.7f,4.3f,21},-23.2f,21,"upper X-ray conveyor is not a passenger passage");
  blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
@@ -137,7 +165,7 @@ int main(){
  for(int i=0;i<3;++i){auto p=team17::Airliner::center(i),d=team17::Airliner::door(i);
   blocked({p.x,d.y,p.z},p.x+2,p.z,"aircraft right seating and fuselage boundary");
   blocked({p.x,d.y,p.z},p.x-2,p.z,"aircraft left seating and fuselage boundary");
-  blocked({p.x,d.y,d.z},p.x,p.z+9,"aircraft forward cabin bulkhead");
+  blocked({p.x,d.y,d.z},p.x,p.z+9,"cockpit instrument panel protects tapered nose");
  }
  for(int i=0;i<3;++i){auto p=team17::Airliner::center(i),b=team17::TerminalInterior::bridgeEnd(i),d=team17::Airliner::door(i);
   if(std::abs(b.x-team17::TerminalInterior::bridgeStart(i).x)>.001f || std::abs(b.z-d.z)>.001f || d.x>=p.x-1.35f)throw std::runtime_error("bridge not aligned outside fuselage door");

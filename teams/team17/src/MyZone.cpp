@@ -1,6 +1,7 @@
 // Team 17: AP Regional Airport. Phase 1: every object is static.
 #include "AirportServices.h"
 #include "TerminalInterior.h"
+#include "AirportOperations.h"
 #include <array>
 #include <fstream>
 namespace team17 {
@@ -15,16 +16,16 @@ public:
         plot_=ctx.plot();
         // Preserve metre-sized models, arrange their centres from plot dimensions.
         sx_=plot_.width/160.0f; sz_=plot_.depth/100.0f;
-        interior_.init(ctx);
+        interior_.init(ctx);operations_.init(ctx);
         int view=0; std::ifstream(ctx.assetPath("assets/report-view.txt")) >> view;
         marker_=view==1; reversed_=view==2; direct_=view==4;
         parentYaw_=view==3?12.0f:kTerminalYaw;
         if(list_) glDeleteLists(list_,1);
         list_=glGenLists(1); glNewList(list_,GL_COMPILE); drawAirport(); glEndList();
         // Walls are solid but entrances and the central gate corridor remain clear.
-        collider(ctx,66,-26,7,7,16,false);
+
         collider(ctx,-61,-18,27,23,7,true,18,true);
-        collider(ctx,55,-5,26,20,5,true);
+
         ctx.log("Team 17 Airport: expanded static Phase 1, replanned three-level terminal, CIP suites, raised gates and baggage belts");
     }
     void draw(const Context& ctx) const override {
@@ -43,7 +44,7 @@ public:
     }
     void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;}
 private:
-    TerminalInterior interior_;int cutaway_=0;
+    TerminalInterior interior_;AirportOperations operations_;int cutaway_=0;
     PlotInfo plot_;float sx_=1,sz_=1;GLuint list_=0;
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
@@ -64,19 +65,7 @@ private:
             c.addCollider({cx+opening/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
         } else c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
     }
-    void tower() const {
-        color(.79f,.82f,.77f);box(0,.2f,0,10,.4f,10);
-        // Column-major shear: x' = x + .12 y (optional arbitrary matrix).
-        {MatrixScope m;const GLfloat shear[16]={1,0,0,0,.12f,1,0,0,0,0,1,0,0,0,0,1};
-         glMultMatrixf(shear);color(.71f,.75f,.72f);box(-1,8,0,4,16,4);}
-        color(.13f,.32f,.38f);box(1,17.2f,0,9,3.0f,8);
-        color(.88f,.88f,.78f);box(1,15.7f,0,10,.3f,9);box(1,18.9f,0,10,.4f,9);
-        for(int i=0;i<5;++i) {color(.84f,.85f,.76f);box(-3+i*2,17.2f,4.05f,.13f,3.2f,.16f);}
-        {MatrixScope m;glTranslatef(1,19.1f,0);color(.93f,.65f,.18f);revolvedBeacon();}
-        color(.36f,.40f,.40f);box(1,22,0,.15f,3,.15f);
-        for(int s:{-1,1}) {MatrixScope m;glTranslatef(1,22.4f,0);glRotatef(s*35.0f,0,0,1);box(0,.6f,0,.12f,1.2f,.12f);}
-        color(.09f,.24f,.29f);box(0,1.1f,3.55f,1.3f,2.2f,.12f);
-    }
+    void tower() const {operations_.tower();}
     void hangar() const {
         // Both ends open: landside maintenance access and a runway-facing exit.
         color(.79f,.81f,.77f);box(0,.15f,0,27,.3f,23);
@@ -99,14 +88,7 @@ private:
         }
         place({0,7.4f,-11.95f,180},[]{sign("HANGAR",0,0,0,.18f);});
     }
-    void cargo() const {
-        color(.79f,.80f,.72f);box(0,.15f,0,26,.3f,20);
-        box(0,2.5f,-9.8f,26,5,.4f);box(-12.8f,2.5f,0,.4f,5,20);box(12.8f,2.5f,0,.4f,5,20);
-        color(.14f,.32f,.36f);box(0,5.2f,0,27,.5f,21);
-        for(int i=0;i<4;++i) {color(.85f,.53f,.19f);box(-9+i*6,2.4f,10,4.3f,4.5f,.20f);}
-        for(int i=0;i<3;++i) {color(.28f,.43f,.46f);box(-8+i*8,1.0f,6,2.5f,2,2);}
-        color(.94f,.71f,.22f);box(0,5.6f,10.6f,18,.4f,.3f);
-    }
+    void cargo() const {operations_.cargo();}
     void aircraft() const { Airliner::draw(); }
     void sculpture() const {
         color(.40f,.48f,.46f);box(0,.35f,0,5,.7f,5);
@@ -227,13 +209,7 @@ private:
         place(at(-61,-18),[&]{hangar();});
         place(at(66,-26),[&]{tower();});
         color(.47f,.52f,.50f);box(58*sx_,.025f,-14*sz_,35,.05f,34);
-        color(.64f,.66f,.57f);box(43*sx_,.065f,-25*sz_,22,.05f,8);
-        for(int row=0;row<2;++row)for(int col=0;col<3;++col) {
-            MatrixScope tank;glTranslatef((36+col*7)*sx_,.10f,(-27+row*4)*sz_);
-            color(.76f,.81f,.77f);shapes::cylinder(1.35f,2.8f,12);
-            color(.93f,.68f,.24f);box(0,1.9f,0,2.75f,.2f,.14f);
-        }
-        place(at(55,-5),[&]{cargo();sign("CARGO",0,6.0f,10.8f,.16f);});
+        place(at(55,-5),[&]{cargo();});
         for(float x:{46.0f,52.0f,64.0f})place(at(x,8),[]{serviceTruck(1);});
         place(at(28,-24,90),[]{serviceTruck(2);});
         place(at(-42,-20),[]{serviceTruck(1);});

@@ -1,4 +1,4 @@
-Scene colliders: 383
+Route-world colliders: 394 (external hangar not on these routes)
 PASS entry security vestibule feet=0.3
 PASS entry luggage tray approach feet=0.3
 PASS entry X-ray loading end feet=0.3
@@ -76,45 +76,52 @@ PASS A01 final check and rear door feet=4.3
 PASS A01 raised link feet=4.3
 PASS A01 segregated concourse bay feet=4.3
 PASS A01 jet bridge entrance feet=4.3
-PASS sloping bridge to level boarding turn feet=2.31406
+PASS sloping bridge to level boarding turn feet=2.37812
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
 PASS walkable cabin aisle between seats feet=2.25
+PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.31406
+PASS return into jet bridge turning area feet=2.37812
 PASS gate A02 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS sloping bridge to level boarding turn feet=2.31406
+PASS sloping bridge to level boarding turn feet=2.37812
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
 PASS walkable cabin aisle between seats feet=2.25
+PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.31406
+PASS return into jet bridge turning area feet=2.37812
 PASS gate A03 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS sloping bridge to level boarding turn feet=2.31406
+PASS sloping bridge to level boarding turn feet=2.37812
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
 PASS walkable cabin aisle between seats feet=2.25
+PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.31406
-PASS arrival stair approach feet=4.3
+PASS return into jet bridge turning area feet=2.37812
+PASS arrival passport approach from A03 left of new corridor feet=4.3
+PASS upstairs passport customer position feet=4.3
+PASS passport exit to dedicated corridor entrance feet=4.3
+PASS checked passport corridor opening feet=4.3
+PASS corridor parallel to stair feet=4.3
+PASS corridor turning landing feet=4.3
 PASS arrival upper landing feet=4.3
 PASS arrival lower landing feet=0.3
-PASS arrival passport queue beside lower landing feet=0.3
-PASS side-entry passport approach feet=0.3
+PASS side-entry reclaim approach clear of downstairs passport desk feet=0.3
 PASS side-entry door into reclaim without crossing a feed belt feet=0.3
 PASS reclaim front cross aisle feet=0.3
 PASS wide aisle between enlarged reclaim belts feet=0.3
@@ -168,6 +175,31 @@ PASS bedroom interior feet=8.3
 PASS suite 303 approach feet=8.3
 PASS suite doorway feet=8.3
 PASS bedroom interior feet=8.3
+PASS waiting lounge approach beside food stair feet=4.3
+PASS cross aisle between TV-facing bench banks feet=4.3
+PASS front of lounge seats towards television feet=4.3
+PASS front row lounge circulation feet=4.3
+PASS water station approach feet=4.3
+PASS currency exchange approach after entry screening feet=0.3
+PASS exchange counter two customer position feet=0.3
+PASS exchange counter one customer position feet=0.3
+PASS exchange staff doorway feet=0.3
+PASS exchange second teller workspace feet=0.3
+PASS exchange first teller workspace feet=0.3
+PASS cargo separate staff entrance feet=0.3
+PASS cargo clear dispatch aisle feet=0.3
+PASS cargo approach to loaded storage racks feet=0.3
+PASS cargo receiving aisle feet=0.3
+PASS cargo open receiving bay feet=0
+PASS tower entrance approach feet=0.4
+PASS tower ground elevator cab entrance feet=0.4
+PASS tower upper landing and observation aisle feet=15.85
+PASS tower upper circulation in front of consoles feet=15.85
+PASS arrival corridor wall prevents bypass of passport blocks bypass
+PASS exchange service glass prevents walking through hatch blocks bypass
+PASS cargo occupied pallet rack blocks bypass
+PASS cargo real front pier blocks bypass
+PASS tower glazing boundary blocks bypass
 PASS entry X-ray conveyor is not a passenger passage blocks bypass
 PASS upper X-ray conveyor is not a passenger passage blocks bypass
 PASS security wall blocks bypass
@@ -197,13 +229,13 @@ PASS reclaim feed continuous from outside facade at x=26.4
 PASS reclaim feed is not a passenger entrance blocks bypass
 PASS aircraft right seating and fuselage boundary blocks bypass
 PASS aircraft left seating and fuselage boundary blocks bypass
-PASS aircraft forward cabin bulkhead blocks bypass
+PASS cockpit instrument panel protects tapered nose blocks bypass
 PASS aircraft right seating and fuselage boundary blocks bypass
 PASS aircraft left seating and fuselage boundary blocks bypass
-PASS aircraft forward cabin bulkhead blocks bypass
+PASS cockpit instrument panel protects tapered nose blocks bypass
 PASS aircraft right seating and fuselage boundary blocks bypass
 PASS aircraft left seating and fuselage boundary blocks bypass
-PASS aircraft forward cabin bulkhead blocks bypass
+PASS cockpit instrument panel protects tapered nose blocks bypass
 PASS jet bridge stops outside fuselage at real side door
 PASS jet bridge stops outside fuselage at real side door
 PASS jet bridge stops outside fuselage at real side door
@@ -213,4 +245,4 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-214 route checks passed
+246 route checks passed

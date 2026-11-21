@@ -95,7 +95,7 @@ public:
     static void queue(float length=4,float width=2) {
         for(int side:{-1,1})for(int end:{-1,1}) {
             MatrixScope m;glTranslatef(side*width/2,0,end*length/2);
-            color(.53f,.59f,.60f);shapes::cylinder(.06f,1,6);color(.23f,.31f,.35f);shapes::disk(.17f,6);
+            color(.53f,.59f,.60f);closedCylinder(.06f,1,6);color(.23f,.31f,.35f);shapes::disk(.17f,6);
         }
         color(.13f,.30f,.43f);for(int s:{-1,1})box(s*width/2,.92f,0,.035f,.09f,length);
     }
@@ -104,7 +104,7 @@ public:
         color(.14f,.20f,.22f);box(0,.95f,0,.5f,.08f,.48f);
     }
     static void plant() {
-        color(.55f,.49f,.38f);shapes::cylinder(.30f,.45f,8);
+        color(.55f,.49f,.38f);closedCylinder(.30f,.45f,8);
         color(.23f,.43f,.31f);box(0,.9f,0,.10f,1,.10f);
         for(int s:{-1,1}){MatrixScope m;glTranslatef(0,.9f,0);glRotatef(s*35.0f,0,0,1);box(0,.4f,0,.16f,.9f,.42f);}
     }
