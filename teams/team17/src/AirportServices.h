@@ -52,10 +52,12 @@ inline void lettering(const std::string& text,float pixel) {
     glNormal3f(0,0,1);glBegin(GL_QUADS);
     for(size_t k=0;k<text.size();++k) {
         const char* g=glyph(text[k]);
-        for(int row=0;row<7;++row) for(int col=0;col<5;++col) if(g[row*5+col]=='1') {
-            float x=(k*6+col)*pixel,y=(6-row)*pixel;
-            glVertex3f(x,y,0);glVertex3f(x+pixel*.84f,y,0);
-            glVertex3f(x+pixel*.84f,y+pixel*.84f,0);glVertex3f(x,y+pixel*.84f,0);
+        for(int row=0;row<7;++row) for(int col=0;col<5;) {
+            if(g[row*5+col]!='1'){++col;continue;}
+            int begin=col;while(col<5 && g[row*5+col]=='1')++col;
+            float x=(k*6+begin)*pixel,y=(6-row)*pixel,w=(col-begin-.16f)*pixel;
+            glVertex3f(x,y,0);glVertex3f(x+w,y,0);
+            glVertex3f(x+w,y+pixel*.84f,0);glVertex3f(x,y+pixel*.84f,0);
         }
     }
     glEnd();

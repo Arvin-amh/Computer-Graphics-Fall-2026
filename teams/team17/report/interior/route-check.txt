@@ -1,4 +1,4 @@
-Scene colliders: 385
+Scene colliders: 383
 PASS entry security vestibule feet=0.3
 PASS entry luggage tray approach feet=0.3
 PASS entry X-ray loading end feet=0.3
@@ -76,24 +76,47 @@ PASS A01 final check and rear door feet=4.3
 PASS A01 raised link feet=4.3
 PASS A01 segregated concourse bay feet=4.3
 PASS A01 jet bridge entrance feet=4.3
-PASS A01 sloping bridge to aircraft door feet=1.81773
+PASS sloping bridge to level boarding turn feet=2.31406
+PASS side-facing cuff reaches actual door frame feet=2.25
+PASS open doorway into aircraft lobby feet=2.25
+PASS aircraft boarding lobby feet=2.25
+PASS walkable cabin aisle between seats feet=2.25
+PASS return through aircraft aisle feet=2.25
+PASS return through aircraft door feet=2.25
+PASS return into jet bridge turning area feet=2.31406
 PASS gate A02 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS slope to aircraft door level feet=1.81773
+PASS sloping bridge to level boarding turn feet=2.31406
+PASS side-facing cuff reaches actual door frame feet=2.25
+PASS open doorway into aircraft lobby feet=2.25
+PASS aircraft boarding lobby feet=2.25
+PASS walkable cabin aisle between seats feet=2.25
+PASS return through aircraft aisle feet=2.25
+PASS return through aircraft door feet=2.25
+PASS return into jet bridge turning area feet=2.31406
 PASS gate A03 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS slope to aircraft door level feet=1.81773
+PASS sloping bridge to level boarding turn feet=2.31406
+PASS side-facing cuff reaches actual door frame feet=2.25
+PASS open doorway into aircraft lobby feet=2.25
+PASS aircraft boarding lobby feet=2.25
+PASS walkable cabin aisle between seats feet=2.25
+PASS return through aircraft aisle feet=2.25
+PASS return through aircraft door feet=2.25
+PASS return into jet bridge turning area feet=2.31406
 PASS arrival stair approach feet=4.3
 PASS arrival upper landing feet=4.3
 PASS arrival lower landing feet=0.3
-PASS arrival passport queue feet=0.3
-PASS arrival passport opening feet=0.3
+PASS arrival passport queue beside lower landing feet=0.3
+PASS side-entry passport approach feet=0.3
+PASS side-entry door into reclaim without crossing a feed belt feet=0.3
+PASS reclaim front cross aisle feet=0.3
 PASS wide aisle between enlarged reclaim belts feet=0.3
 PASS front cross aisle around carousels feet=0.3
 PASS walk around carousel front feet=0.3
@@ -151,6 +174,7 @@ PASS security wall blocks bypass
 PASS passport wall blocks bypass
 PASS final boarding boundary blocks bypass
 PASS customs wall blocks bypass
+PASS former reclaim entry is now staff-only wall blocks bypass
 PASS baggage staff boundary blocks bypass
 PASS baggage tunnel not a passenger doorway blocks bypass
 PASS entry wall outside inspection doorway blocks bypass
@@ -171,9 +195,22 @@ PASS reclaim feed continuous from outside facade at x=19.6
 PASS reclaim feed is not a passenger entrance blocks bypass
 PASS reclaim feed continuous from outside facade at x=26.4
 PASS reclaim feed is not a passenger entrance blocks bypass
+PASS aircraft right seating and fuselage boundary blocks bypass
+PASS aircraft left seating and fuselage boundary blocks bypass
+PASS aircraft forward cabin bulkhead blocks bypass
+PASS aircraft right seating and fuselage boundary blocks bypass
+PASS aircraft left seating and fuselage boundary blocks bypass
+PASS aircraft forward cabin bulkhead blocks bypass
+PASS aircraft right seating and fuselage boundary blocks bypass
+PASS aircraft left seating and fuselage boundary blocks bypass
+PASS aircraft forward cabin bulkhead blocks bypass
+PASS jet bridge stops outside fuselage at real side door
+PASS jet bridge stops outside fuselage at real side door
+PASS jet bridge stops outside fuselage at real side door
 PASS arrival stair and handrail clear of side wall
+PASS arrival lower landing has at least 3 m clear depth
 PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-177 route checks passed
+214 route checks passed

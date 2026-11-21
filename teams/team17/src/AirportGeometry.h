@@ -26,7 +26,7 @@ inline void facadeWithDoor(float width,float height,float z,float doorHeight=2.8
 }
 inline void face(const std::vector<glm::vec3>& vertices) {
     const auto n=glm::normalize(glm::cross(vertices[1]-vertices[0],vertices[2]-vertices[0]));
-    glBegin(GL_TRIANGLE_FAN); glNormal3f(n.x,n.y,n.z);
+    glBegin(vertices.size()==4?GL_QUADS:GL_TRIANGLE_FAN); glNormal3f(n.x,n.y,n.z);
     for(const auto& v:vertices) glVertex3f(v.x,v.y,v.z);
     glEnd();
 }
@@ -53,11 +53,16 @@ inline void barrelRoof() {
     face(front);face(back);
 }
 // Composite authored module, reused 55 times on the terminal alone.
+inline void facadeTrim(float x,float y,float w,float h){
+    float l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2;
+    face({{l,b,.18f},{r,b,.18f},{r,t,.18f},{l,t,.18f}});
+    face({{l,b,0},{r,b,0},{r,b,.18f},{l,b,.18f}});face({{l,t,.18f},{r,t,.18f},{r,t,0},{l,t,0}});
+    face({{l,b,.18f},{l,t,.18f},{l,t,0},{l,b,0}});face({{r,b,0},{r,t,0},{r,t,.18f},{r,b,.18f}});
+}
 inline void windowModule() {
-    color(.055f,.22f,.30f);box(0,0,0,2.0f,1.75f,.12f);
-    color(.72f,.82f,.83f);box(-1,0,.09f,.10f,1.95f,.18f);box(1,0,.09f,.10f,1.95f,.18f);
-    box(0,-.92f,.09f,2.1f,.10f,.18f);box(0,.92f,.09f,2.1f,.10f,.18f);
-    box(0,0,.10f,.07f,1.8f,.20f);
+    color(.055f,.22f,.30f);face({{-1,-.875f,.06f},{1,-.875f,.06f},{1,.875f,.06f},{-1,.875f,.06f}});
+    color(.72f,.82f,.83f);facadeTrim(-1,0,.10f,1.95f);facadeTrim(1,0,.10f,1.95f);
+    facadeTrim(0,-.92f,2.1f,.10f);facadeTrim(0,.92f,2.1f,.10f);facadeTrim(0,0,.07f,1.8f);
 }
 inline void bollard() {
     color(.14f,.20f,.24f);shapes::cylinder(.14f,.65f,8);

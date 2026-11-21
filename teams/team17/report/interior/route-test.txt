@@ -20,23 +20,23 @@ int main(){
  auto p=reach({-18,0,39},-18,32.8f,"entry security vestibule");
  p=reach(p,-19,31.1f,"entry luggage tray approach");
  p=reach(p,-18.8f,30.05f,"entry X-ray loading end");
- p=reach(p,-18.8f,31.8f,"return from tray to body lane");p=reach(p,-16.7f,32.2f,"body screening detector");
+ p=reach(p,-18.8f,31.8f,"return from tray to body lane");p=reach(p,team17::TerminalInterior::kBodyGateX,32.2f,"body screening detector");
  p=reach(p,-14,32.5f,"screened exit directly into check-in hall");
  p=reach(p,-11.2f,32.5f,"entry X-ray collection approach");
  p=reach(p,-11.2f,30.05f,"collect screened carry-on baggage");
  auto screened=p;
  for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){float x=team17::TerminalInterior::counterX(i);
-  auto q=reach(screened,x,32.7f,("check-in "+std::to_string(team17::TerminalInterior::counterNumber(i))+" queue entrance").c_str());
-  q=reach(q,x,28.5f,"passenger counter position");q=reach(q,x+2.6f,28.65f,"open luggage handoff edge");
-  q=reach(q,x+3.5f,27.2f,"open aisle beside bag-drop conveyor");
-  q=reach(q,x+3.5f,25.4f,"walk around check-in counter");
-  q=reach(q,x+3.5f,28.7f,"return around belt handoff end");
-  q=reach(q,x-2.8f,28.2f,"counter side passage");q=reach(q,x-2.8f,25.4f,"left aisle around counter");
-  q=reach(q,x+1.1f,25.2f,"clear space behind counter");
+  auto q=reach(screened,x,27.2f,("check-in "+std::to_string(team17::TerminalInterior::counterNumber(i))+" queue entrance").c_str());
+  q=reach(q,x,23.0f,"passenger counter position");q=reach(q,x+2.6f,23.15f,"open luggage handoff edge");
+  q=reach(q,x+3.5f,21.7f,"open aisle beside bag-drop conveyor");
+  q=reach(q,x+3.5f,19.9f,"walk around check-in counter");
+  q=reach(q,x+3.5f,23.2f,"return around belt handoff end");
+  q=reach(q,x-2.8f,22.7f,"counter side passage");q=reach(q,x-2.8f,19.9f,"left aisle around counter");
+  q=reach(q,x+1.1f,19.7f,"clear space behind counter");
  }
  auto cleared=reach(screened,-13,27,"removed check-in 1 leaves open floor");
  cleared=reach(cleared,-10.4f,26,"removed check-in 1 belt leaves clear passage");
- p=reach(screened,team17::TerminalInterior::counterX(0),28.5f,"check-in before onward departures route");
+ p=reach(screened,team17::TerminalInterior::counterX(0),23.0f,"check-in before onward departures route");
  p=reach(p,-16,28.4f,"leave check-in via counter aisle");p=reach(p,-30,28.4f,"onward route after check-in");
  p=reach(p,-28,31.9f,"corner information approach outside stair lane");
  p=reach(p,-26.7f,31.9f,"information desk customer position");
@@ -64,15 +64,28 @@ int main(){
  auto gate=reach(secured,-12,18,"gate A01 approach");gate=reach(gate,-12,14.5f,"A01 final check and rear door");
  gate=reach(gate,-12,9,"A01 raised link");height(gate,4.3f);
  gate=reach(gate,-25,9,"A01 segregated concourse bay");gate=reach(gate,-25,7,"A01 jet bridge entrance");
- gate=reach(gate,-28.8f,-8.3f,"A01 sloping bridge to aircraft door");height(gate,1.76f);
+ auto board=[&](glm::vec3 q,int i){
+  auto turn=team17::TerminalInterior::bridgeTurnApproach(i),door=team17::Airliner::door(i),plane=team17::Airliner::center(i);
+  q=reach(q,turn.x,turn.z,"sloping bridge to level boarding turn");
+  q=reach(q,door.x,door.z,"side-facing cuff reaches actual door frame");
+  q=reach(q,door.x+.4f,door.z,"open doorway into aircraft lobby");height(q,door.y);
+  q=reach(q,plane.x,door.z,"aircraft boarding lobby");
+  q=reach(q,plane.x,plane.z-2.0f,"walkable cabin aisle between seats");height(q,door.y);
+  q=reach(q,plane.x,door.z,"return through aircraft aisle");q=reach(q,door.x,door.z,"return through aircraft door");
+  q=reach(q,turn.x,turn.z,"return into jet bridge turning area");return q;
+ };
+ gate=board(gate,0);
  for(int i=1;i<3;++i){float x=-12+i*20,arm=-25+i*25;
   auto q=reach(secured,x,18,("gate A0"+std::to_string(i+1)+" approach").c_str());
   q=reach(q,x,14.5f,"final check opening");q=reach(q,x,9,"raised departure link");q=reach(q,arm,9,"assigned concourse bay");
-  q=reach(q,arm,7,"open jet bridge junction");q=reach(q,arm-3.8f,-8.3f,"slope to aircraft door level");height(q,1.76f);
+  q=reach(q,arm,7,"open jet bridge junction");q=board(q,i);
  }
- auto arrival=reach({28,4.3f,20},28,26,"arrival stair approach");
- arrival=reach(arrival,32,26,"arrival upper landing");arrival=reach(arrival,32,14.7f,"arrival lower landing");height(arrival,.3f);
- arrival=reach(arrival,23,16.5f,"arrival passport queue");arrival=reach(arrival,23,19,"arrival passport opening");
+ auto arrival=reach({28,4.3f,20},28,17,"arrival stair approach");
+ arrival=reach(arrival,32,17,"arrival upper landing");arrival=reach(arrival,32,28.5f,"arrival lower landing");height(arrival,.3f);
+ arrival=reach(arrival,32.2f,28.9f,"arrival passport queue beside lower landing");
+ arrival=reach(arrival,30.7f,28.5f,"side-entry passport approach");
+ arrival=reach(arrival,28.9f,28,"side-entry door into reclaim without crossing a feed belt");
+ arrival=reach(arrival,23,27.8f,"reclaim front cross aisle");
  auto reclaim=reach(arrival,23,23,"wide aisle between enlarged reclaim belts");
  for(float x:{16.4f,22.6f,23.4f,29.4f}){
   auto q=reach(reclaim,23,27.8f,"front cross aisle around carousels");q=reach(q,x,27.8f,"walk around carousel front");
@@ -102,7 +115,8 @@ int main(){
  blocked({-30.7f,4.3f,21},-23.2f,21,"upper X-ray conveyor is not a passenger passage");
  blocked({-30,4.3f,25},-24,25,"security wall");blocked({-23,4.3f,25},-17,25,"passport wall");
  blocked({0,4.3f,18},0,14,"final boarding boundary");blocked({23,.3f,27.8f},23,30,"customs wall");
- blocked({0,.3f,25.5f},0,21,"baggage staff boundary");blocked({-10.4f,.3f,29},-10.4f,21,"baggage tunnel not a passenger doorway");
+ blocked({23,.3f,19.5f},23,16.5f,"former reclaim entry is now staff-only wall");
+ blocked({0,.3f,20.5f},0,17.5f,"baggage staff boundary");blocked({-2.4f,.3f,24},-2.4f,17.5f,"baggage tunnel not a passenger doorway");
  blocked({-18,.3f,31},-13,31,"entry wall outside inspection doorway");
  blocked({-18,.3f,32},-26,32,"entry inspection west boundary");
  blocked({-18,.3f,30.9f},-18,28,"no direct exit from screening towards stairs");
@@ -118,11 +132,22 @@ int main(){
  for(auto feed:team17::TerminalInterior::reclaimFeeds()){
   if(feed.y-feed.w/2>=14 || feed.y+feed.w/2<19.5f || feed.z<1)throw std::runtime_error("reclaim feed disconnected from airside or carousel");
   ++count;std::cout<<"PASS reclaim feed continuous from outside facade at x="<<feed.x<<"\n";
-  blocked({feed.x,.3f,13},feed.x,16,"reclaim feed is not a passenger entrance");
+  blocked({feed.x,.3f,8.8f},feed.x,20,"reclaim feed is not a passenger entrance");
+ }
+ for(int i=0;i<3;++i){auto p=team17::Airliner::center(i),d=team17::Airliner::door(i);
+  blocked({p.x,d.y,p.z},p.x+2,p.z,"aircraft right seating and fuselage boundary");
+  blocked({p.x,d.y,p.z},p.x-2,p.z,"aircraft left seating and fuselage boundary");
+  blocked({p.x,d.y,d.z},p.x,p.z+9,"aircraft forward cabin bulkhead");
+ }
+ for(int i=0;i<3;++i){auto p=team17::Airliner::center(i),b=team17::TerminalInterior::bridgeEnd(i),d=team17::Airliner::door(i);
+  if(std::abs(b.x-team17::TerminalInterior::bridgeStart(i).x)>.001f || std::abs(b.z-d.z)>.001f || d.x>=p.x-1.35f)throw std::runtime_error("bridge not aligned outside fuselage door");
+  ++count;std::cout<<"PASS jet bridge stops outside fuselage at real side door\n";
  }
  auto stair=team17::TerminalInterior::flights()[1];
  if(stair.x-stair.width/2-.135f<=30.0f)throw std::runtime_error("arrival handrail touches stairwell wall");
  ++count;std::cout<<"PASS arrival stair and handrail clear of side wall\n";
+ if(33.9f-(stair.z+.25f)<3.0f)throw std::runtime_error("arrival lower landing too close to rear wall");
+ ++count;std::cout<<"PASS arrival lower landing has at least 3 m clear depth\n";
  const auto belts=team17::TerminalInterior::baggageBelts();std::vector<bool> connected(belts.size(),false);connected.back()=true;
  auto overlap=[](glm::vec4 a,glm::vec4 b){return std::abs(a.x-b.x)<=(a.z+b.z)/2+.01f&&std::abs(a.y-b.y)<=(a.w+b.w)/2+.01f;};
  for(size_t pass=0;pass<belts.size();++pass)for(size_t a=0;a<belts.size();++a)for(size_t b=0;b<belts.size();++b)if(connected[a]&&overlap(belts[a],belts[b]))connected[b]=true;

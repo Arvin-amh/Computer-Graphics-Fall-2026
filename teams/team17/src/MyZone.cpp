@@ -107,30 +107,11 @@ private:
         for(int i=0;i<3;++i) {color(.28f,.43f,.46f);box(-8+i*8,1.0f,6,2.5f,2,2);}
         color(.94f,.71f,.22f);box(0,5.6f,10.6f,18,.4f,.3f);
     }
-    void aircraft() const {
-        // Aircraft -> left/right wing group -> engine/windows/pylons.
-        color(.88f,.90f,.87f);
-        {MatrixScope m;glScalef(1.6f,1.6f,11);shapes::sphere(1,16,10);}
-        color(.06f,.25f,.31f);box(0,.65f,8.6f,1.4f,.55f,1.3f);
-        for(int s:{-1,1}) {
-            MatrixScope assembly;glScalef(static_cast<float>(s),1,1);
-            color(.77f,.82f,.80f);wing();
-            {MatrixScope engine;glTranslatef(4,-.85f,-1.2f);glRotatef(90,1,0,0);
-             color(.19f,.32f,.37f);shapes::cylinder(.65f,2.2f,12);
-             color(.04f,.08f,.11f);shapes::disk(.51f,12);}
-            for(int i=0;i<8;++i) {MatrixScope leaf;glTranslatef(1.52f,.3f,-6+i*1.65f);color(.05f,.25f,.33f);
-                glNormal3f(1,0,0);glBegin(GL_TRIANGLE_FAN);glVertex3f(0,0,0);
-                for(int j=0;j<=8;++j){float a=j*2*kPi/8;glVertex3f(0,.18f*std::cos(a),.18f*std::sin(a));}glEnd();}
-        }
-        color(.94f,.61f,.15f);
-        {MatrixScope tail;glTranslatef(0,1.1f,-8);glRotatef(90,0,0,1);glScalef(.50f,1,.65f);wing();}
-        for(int s:{-1,1}) {color(.14f,.18f,.20f);box(s*1.25f,-1.8f,-2,.35f,1.7f,.3f);box(s*1.25f,-2.6f,-2,.65f,.65f,.8f);}
-        box(0,-2.0f,6,.3f,1.3f,.3f);box(0,-2.55f,6,.45f,.5f,.65f);
-    }
+    void aircraft() const { Airliner::draw(); }
     void sculpture() const {
         color(.40f,.48f,.46f);box(0,.35f,0,5,.7f,5);
         color(.92f,.67f,.22f);box(0,2.7f,0,.55f,4.7f,.55f);
-        {MatrixScope m;glTranslatef(0,5.2f,0);glRotatef(-14,1,0,0);glScalef(.4f,.4f,.4f);aircraft();}
+        {MatrixScope m;glTranslatef(0,5.2f,0);glRotatef(-14,1,0,0);glScalef(.4f,.4f,.4f);Airliner::draw(false);}
     }
     void barrier() const {
         color(.20f,.35f,.37f);box(0,.7f,0,.5f,1.4f,.5f);
@@ -231,11 +212,11 @@ private:
         box(-40*sx_,.03f,-22*sz_,10,.06f,26);
         color(.94f,.76f,.27f);box(9*sx_,.08f,-27*sz_,97,.025f,.14f);
         for(int i=0;i<3;++i) {
-            const float x=-30+i*25;
+            const float x=Airliner::center(i).x;
             color(.93f,.77f,.28f);box(x*sx_,.08f,-11*sz_,.12f,.025f,25);
             box(x*sx_,.08f,1*sz_,18,.025f,.12f);
             color(.84f,.85f,.75f);box((x-10)*sx_,.075f,-11*sz_,.10f,.02f,26);
-            place({x*sx_,2.262f,-13*sz_,0},[&]{MatrixScope m;glScalef(.78f,.78f,.78f);aircraft();});
+            place({x*sx_,Airliner::center(i).y,-13*sz_,0},[&]{aircraft();});
             // Dedicated tug with two linked baggage carts beside each aircraft.
             place(at(x+8,-3),[]{serviceTruck(0);});
             for(int cart=0;cart<2;++cart)place(at(x+8,-7-cart*3),[]{baggageCart();});
@@ -286,7 +267,7 @@ private:
         place(at(11,40),[&]{barrier();});
         place(at(-12,43),[&]{sculpture();});
         for(int i=0;i<10;++i)place(at(-68+i*15,40.5f,i%2?180:0),[i]{MatrixScope m;float f=1+.05f*(i%3);glScalef(f,1,f);bollard();});
-        for(int i=0;i<6;++i)place(at(-64+i*23,35.5f,i%2?180:0),[]{bench();});
+        for(int i=0;i<6;++i)if(i!=2)place(at(-64+i*23,35.5f,i%2?180:0),[]{bench();});
         for(int i=0;i<6;++i)place(at(-71+i*21,i<4?46:48.5f,i%2?25:-25),[]{treeBranch(3,1.5f);});
         // Low planters and solar shelters add detail without blocking sightlines.
         for(int i=0;i<4;++i) {
