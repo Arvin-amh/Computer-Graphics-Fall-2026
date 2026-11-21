@@ -3,19 +3,13 @@
   "plot": "TR-4",
   "result": "pass",
   "failures": 0,
-  "warnings": 1,
+  "warnings": 0,
   "checks": [
-    {
-      "id": "registry",
-      "title": "registered",
-      "status": "WARN",
-      "detail": "not in city/registry.json yet; checked on free plot TR-4"
-    },
     {
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "3.9 MB in 43 files (limit 15 MB)"
+      "detail": "4.3 MB in 49 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -27,7 +21,7 @@
       "id": "speed",
       "title": "fast enough",
       "status": "PASS",
-      "detail": "draw() 3.20 ms on average, 5.08 ms at most"
+      "detail": "draw() 3.01 ms on average, 5.12 ms at most"
     },
     {
       "id": "budget",
@@ -73,11 +67,11 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 4060023,
-    "files": 43,
-    "draw_ms_avg": 3.19902683,
-    "draw_ms_max": 5.081083,
-    "update_ms_avg": 0.000149544444,
+    "folder_bytes": 4557048,
+    "files": 49,
+    "draw_ms_avg": 3.01108796,
+    "draw_ms_max": 5.115333,
+    "update_ms_avg": 0.000162111111,
     "vertices": 99749,
     "primitives": 26238,
     "moving_geometry": false,

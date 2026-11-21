@@ -1,14 +1,13 @@
 [city] 32 plots, 770 lamps, 115 benches and flower beds, 1207 colliders, 1981 chunks
-[city] built in 207 ms
+[city] built in 144 ms
 [team17] Team 17 Airport: expanded static Phase 1, replanned three-level terminal, CIP suites, raised gates and baggage belts
 [team17] running on plot TR-4
 
 CityLab check  team17  plot TR-4
 
-  WARN  registered             not in city/registry.json yet; checked on free plot TR-4
   PASS  folder size            4.3 MB in 49 files (limit 15 MB)
   PASS  starts and runs        90 frames without exceptions
-  PASS  fast enough            draw() 3.07 ms on average, 4.42 ms at most
+  PASS  fast enough            draw() 2.92 ms on average, 3.77 ms at most
   PASS  vertex budget          99 749 of 100 000 vertices per frame
   PASS  stays inside the plot  every vertex is inside 160 x 100 m, up to 40 m
   INFO  moving geometry        no moving geometry found in one second (colour or texture animation is not detected)
@@ -17,10 +16,7 @@ CityLab check  team17  plot TR-4
   PASS  the gate is open       a visitor can walk in through the 10 m gate
   PASS  OpenGL usage           balanced glBegin/glEnd, push/pop and display lists
 
-result: PASS (0 failed, 1 warnings)
+result: PASS (0 failed, 0 warnings)
 report: build/check/team17.json
 screenshots: build/check/team17/
-[team17] warning: not in city/registry.json yet; previewing on free plot TR-4
 [city] warning: this driver cannot measure display lists; the city is drawn whole
-2026-11-17 12:03:57.596 citylab[25950:47011744] +[IMKClient subclass]: chose IMKClient_Modern
-2026-11-17 12:03:57.596 citylab[25950:47011744] +[IMKInputSession subclass]: chose IMKInputSession_Modern
