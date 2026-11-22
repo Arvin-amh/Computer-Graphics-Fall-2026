@@ -1,8 +1,8 @@
-CityLab check: team17 / TR-4
-PASS folder size: 6.3 MB in 84 files (limit 15 MB)
+CityLab normal scene verification
+PASS folder size: 8.0 MB in 99 files (limit 15 MB)
 PASS starts and runs: 90 frames without exceptions
-PASS fast enough: draw() 4.73 ms on average, 11.36 ms at most
-PASS vertex budget: 99 168 of 100 000 vertices per frame
+PASS fast enough: draw() 4.63 ms on average, 8.80 ms at most
+PASS vertex budget: 95 405 of 100 000 vertices per frame
 PASS stays inside the plot: every vertex is inside 160 x 100 m, up to 40 m
 INFO moving geometry: no moving geometry found in one second (colour or texture animation is not detected)
 PASS lights: 0 own lights by day, 0 at night

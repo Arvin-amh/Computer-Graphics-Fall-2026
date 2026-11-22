@@ -3,11 +3,16 @@
 #include <algorithm>
 #include <cctype>
 #include <vector>
+#include <map>
+#include <array>
+#include "AirportLabels.h"
 namespace team17 {
 class InteriorProps {
 public:
     void initFont(Context& ctx) {
-        constexpr int w=96,h=48;
+        // Bake complete sign lines into one atlas. One quad per line preserves
+        // the original 5x7 lettering without spending geometry on every glyph.
+        constexpr int w=1024,h=1024;
         std::vector<unsigned char> pixels(w*h*4,0);
         for(int c=32;c<128;++c) {
             const char* g=glyph(static_cast<char>(std::toupper(c)));
@@ -16,6 +21,18 @@ public:
                 int index=((baseY+1+6-row)*w+baseX+col)*4;
                 for(int k=0;k<4;++k)pixels[index+k]=255;
             }
+        }
+        int px=1,py=50;
+        for(const auto& line:airportLabels()){
+            if(line.empty()||line.size()>150)continue;
+            int width=int(line.size())*6;
+            if(px+width+1>w){px=1;py+=10;}if(py+8>=h)break;
+            lines_[line]={px,py,width,8};
+            for(size_t k=0;k<line.size();++k){const char* g=glyph(static_cast<char>(std::toupper(static_cast<unsigned char>(line[k]))));
+                for(int row=0;row<7;++row)for(int col=0;col<5;++col)if(g[row*5+col]=='1'){
+                    int index=((py+1+6-row)*w+px+int(k)*6+col)*4;for(int c=0;c<4;++c)pixels[index+c]=255;
+                }
+            }px+=width+2;
         }
         TextureOptions options;options.nearest=true;options.mipmaps=false;options.repeat=false;
         font_=ctx.createTexture(w,h,pixels.data(),options);
@@ -28,15 +45,20 @@ public:
         glDisable(GL_LIGHTING);glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,font_);
         glEnable(GL_ALPHA_TEST);glAlphaFunc(GL_GREATER,.5f);
         glColor3f(.94f,.96f,.88f);glNormal3f(0,0,1);glBegin(GL_QUADS);
-        for(size_t k=0;k<str.size();++k) {
+        auto line=lines_.find(str);
+        if(line!=lines_.end()){
+            const auto& r=line->second;float u=r[0]/1024.f,v=r[1]/1024.f,u1=(r[0]+r[2])/1024.f,v1=(r[1]+r[3])/1024.f;
+            glTexCoord2f(u,v);glVertex3f(-actualWidth/2,0,0);glTexCoord2f(u1,v);glVertex3f(actualWidth/2,0,0);
+            glTexCoord2f(u1,v1);glVertex3f(actualWidth/2,height,0);glTexCoord2f(u,v1);glVertex3f(-actualWidth/2,height,0);
+        }else for(size_t k=0;k<str.size();++k) {
             unsigned char c=static_cast<unsigned char>(std::toupper(static_cast<unsigned char>(str[k])));
             if(c<32 || c>127)c=' ';
-            int code=c-32;float u=(code%16)*6.0f/96,v=(code/16)*8.0f/48;
+            int code=c-32;float u=(code%16)*6.0f/1024,v=(code/16)*8.0f/1024;
             float x=-actualWidth*.5f+k*cell;
             glTexCoord2f(u,v);glVertex3f(x,0,0);
-            glTexCoord2f(u+6.0f/96,v);glVertex3f(x+cell,0,0);
-            glTexCoord2f(u+6.0f/96,v+8.0f/48);glVertex3f(x+cell,height,0);
-            glTexCoord2f(u,v+8.0f/48);glVertex3f(x,height,0);
+            glTexCoord2f(u+6.0f/1024,v);glVertex3f(x+cell,0,0);
+            glTexCoord2f(u+6.0f/1024,v+8.0f/1024);glVertex3f(x+cell,height,0);
+            glTexCoord2f(u,v+8.0f/1024);glVertex3f(x,height,0);
         }
         glEnd();glPopAttrib();
     }
@@ -120,6 +142,6 @@ public:
         color(.23f,.43f,.31f);box(0,.9f,0,.10f,1,.10f);
         for(int s:{-1,1}){MatrixScope m;glTranslatef(0,.9f,0);glRotatef(s*35.0f,0,0,1);box(0,.4f,0,.16f,.9f,.42f);}
     }
-private: GLuint font_=0;
+private: GLuint font_=0;std::map<std::string,std::array<int,4>> lines_;
 };
 } // namespace team17

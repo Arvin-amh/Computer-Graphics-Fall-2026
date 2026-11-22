@@ -118,6 +118,39 @@ int main(){
   auto q=reach(cip,x+1.9f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.9f,26,"suite doorway");
   q=reach(q,x+1.9f,25.2f,"private bedroom circulation");q=reach(q,x+5,25.2f,"suite bathroom approach");q=reach(q,x+5,23.6f,"en-suite bathroom doorway");
  }
+ // Walk all three newly added storeys, both bathrooms, and the entire return stair.
+ for(int f=3;f<team17::TerminalInterior::kCipFloors;++f){
+  cip=reach(cip,42.6f,29.5f,"new suite floor stair approach");cip=cipUp(cip,.3f+4*(f-1));
+  cip=reach(cip,45.3f,29.5f,"new suite floor corridor");height(cip,.3f+4*f);
+  for(int i=0;i<2;++i){float x=50.5f+i*10.5f;
+   auto q=reach(cip,x+1.9f,29.5f,("suite "+std::to_string(100*(f+1)+i+1)+" approach").c_str());
+   q=reach(q,x+1.9f,26,"new suite open bedroom door");height(q,.3f+4*f);
+   q=reach(q,x+5,25.2f,"new suite bathroom approach");q=reach(q,x+5,23.6f,"new suite en-suite entrance");
+  }
+ }
+ for(int f=team17::TerminalInterior::kCipFloors-1;f>0;--f){
+  cip=reach(cip,45.3f,26.7f,"CIP descending return flight approach");
+  cip=reach(cip,45.3f,20.7f,"CIP descending intermediate landing");height(cip,.3f+4*f-2);
+  cip=reach(cip,42.6f,20.7f,"CIP descending turn clear of central glass");
+  cip=reach(cip,42.6f,26.7f,"CIP descending lower landing");height(cip,.3f+4*(f-1));
+  cip=reach(cip,42.6f,29.5f,"CIP descending front corridor");
+ }
+ auto dining=reach({20,8.3f,20.7f},7,22,"food court continuous service aisle");
+ dining=reach(dining,7,30.2f,"food court main north-south aisle");
+ dining=reach(dining,-18.5f,30.2f,"cross aisle between dining rows");
+ dining=reach(dining,-18.5f,31.3f,"panoramic dining bar customer position");
+ auto seat=reach({-11.2f,.3f,32.5f},-5.45f,32.5f,"check-in lounge leaves screened entry route clear");
+ auto taxi=reach({54,0,36.8f},62,37.3f,"CIP sidewalk to taxi crossing");
+ taxi=reach(taxi,62,44.85f,"taxi crossing reaches raised passenger refuge");
+ taxi=reach(taxi,57.8f,44.85f,"taxi island waiting area clear of car queue");
+ auto returning=reach({65,0,39.75f},5,39.75f,"taxi return lane heads directly towards city gate");
+ returning=reach(returning,0,41.25f,"taxi return turn into shared city gate");
+ returning=reach(returning,0,49.5f,"taxi exit reaches public-road boundary");
+ auto cp=team17::TaxiRank::centerline();
+ if(glm::length(cp.front()-glm::vec2(33,42.75f))>.01f||glm::length(cp.back()-glm::vec2(65,39.75f))>.01f)throw std::runtime_error("taxi rank has no road connection");
+ ++count;std::cout<<"PASS taxi rank joins public access road at both ends\n";
+ for(auto q:cp){if(q.x<30||q.x>74||q.y+1.61f>50)throw std::runtime_error("taxi lane outside plot");}
+ ++count;std::cout<<"PASS taxi lane and boarding island stay inside plot\n";
  auto reception=reach({54,.3f,33},50.0f,30.5f,"CIP reception customer side");
  auto vip=reach({54,.3f,31.3f},54.8f,29.1f,"CIP central lounge approach");vip=reach(vip,54.8f,24,"CIP path between conversation groups");
  vip=reach(vip,60.4f,24,"CIP cafe and washroom aisle");vip=reach(vip,65.4f,26,"CIP washroom approach");vip=reach(vip,65.4f,23.6f,"CIP ground washroom doorway");

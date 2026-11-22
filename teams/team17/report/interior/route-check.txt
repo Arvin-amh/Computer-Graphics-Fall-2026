@@ -176,6 +176,86 @@ PASS suite doorway feet=8.3
 PASS private bedroom circulation feet=8.3
 PASS suite bathroom approach feet=8.3
 PASS en-suite bathroom doorway feet=8.3
+PASS new suite floor stair approach feet=8.3
+PASS CIP first-flight lower landing feet=8.3
+PASS CIP intermediate landing feet=10.3
+PASS CIP return landing feet=10.3
+PASS CIP upper landing feet=12.3
+PASS new suite floor corridor feet=12.3
+PASS suite 401 approach feet=12.3
+PASS new suite open bedroom door feet=12.3
+PASS new suite bathroom approach feet=12.3
+PASS new suite en-suite entrance feet=12.3
+PASS suite 402 approach feet=12.3
+PASS new suite open bedroom door feet=12.3
+PASS new suite bathroom approach feet=12.3
+PASS new suite en-suite entrance feet=12.3
+PASS new suite floor stair approach feet=12.3
+PASS CIP first-flight lower landing feet=12.3
+PASS CIP intermediate landing feet=14.3
+PASS CIP return landing feet=14.3
+PASS CIP upper landing feet=16.3
+PASS new suite floor corridor feet=16.3
+PASS suite 501 approach feet=16.3
+PASS new suite open bedroom door feet=16.3
+PASS new suite bathroom approach feet=16.3
+PASS new suite en-suite entrance feet=16.3
+PASS suite 502 approach feet=16.3
+PASS new suite open bedroom door feet=16.3
+PASS new suite bathroom approach feet=16.3
+PASS new suite en-suite entrance feet=16.3
+PASS new suite floor stair approach feet=16.3
+PASS CIP first-flight lower landing feet=16.3
+PASS CIP intermediate landing feet=18.3
+PASS CIP return landing feet=18.3
+PASS CIP upper landing feet=20.3
+PASS new suite floor corridor feet=20.3
+PASS suite 601 approach feet=20.3
+PASS new suite open bedroom door feet=20.3
+PASS new suite bathroom approach feet=20.3
+PASS new suite en-suite entrance feet=20.3
+PASS suite 602 approach feet=20.3
+PASS new suite open bedroom door feet=20.3
+PASS new suite bathroom approach feet=20.3
+PASS new suite en-suite entrance feet=20.3
+PASS CIP descending return flight approach feet=20.3
+PASS CIP descending intermediate landing feet=18.3
+PASS CIP descending turn clear of central glass feet=18.3
+PASS CIP descending lower landing feet=16.3
+PASS CIP descending front corridor feet=16.3
+PASS CIP descending return flight approach feet=16.3
+PASS CIP descending intermediate landing feet=14.3
+PASS CIP descending turn clear of central glass feet=14.3
+PASS CIP descending lower landing feet=12.3
+PASS CIP descending front corridor feet=12.3
+PASS CIP descending return flight approach feet=12.3
+PASS CIP descending intermediate landing feet=10.3
+PASS CIP descending turn clear of central glass feet=10.3
+PASS CIP descending lower landing feet=8.3
+PASS CIP descending front corridor feet=8.3
+PASS CIP descending return flight approach feet=8.3
+PASS CIP descending intermediate landing feet=6.3
+PASS CIP descending turn clear of central glass feet=6.3
+PASS CIP descending lower landing feet=4.3
+PASS CIP descending front corridor feet=4.3
+PASS CIP descending return flight approach feet=4.3
+PASS CIP descending intermediate landing feet=2.3
+PASS CIP descending turn clear of central glass feet=2.3
+PASS CIP descending lower landing feet=0.3
+PASS CIP descending front corridor feet=0.3
+PASS food court continuous service aisle feet=8.3
+PASS food court main north-south aisle feet=8.3
+PASS cross aisle between dining rows feet=8.3
+PASS panoramic dining bar customer position feet=8.3
+PASS check-in lounge leaves screened entry route clear feet=0.3
+PASS CIP sidewalk to taxi crossing feet=0
+PASS taxi crossing reaches raised passenger refuge feet=0
+PASS taxi island waiting area clear of car queue feet=0
+PASS taxi return lane heads directly towards city gate feet=0
+PASS taxi return turn into shared city gate feet=0
+PASS taxi exit reaches public-road boundary feet=0
+PASS taxi rank joins public access road at both ends
+PASS taxi lane and boarding island stay inside plot
 PASS CIP reception customer side feet=0.3
 PASS CIP central lounge approach feet=0.3
 PASS CIP path between conversation groups feet=0.3
@@ -244,6 +324,12 @@ PASS stair clear of facade at x=42.6 base=0.3
 PASS stair clear of facade at x=45.3 base=2.3
 PASS stair clear of facade at x=42.6 base=4.3
 PASS stair clear of facade at x=45.3 base=6.3
+PASS stair clear of facade at x=42.6 base=8.3
+PASS stair clear of facade at x=45.3 base=10.3
+PASS stair clear of facade at x=42.6 base=12.3
+PASS stair clear of facade at x=45.3 base=14.3
+PASS stair clear of facade at x=42.6 base=16.3
+PASS stair clear of facade at x=45.3 base=18.3
 PASS reclaim feed continuous from outside facade at x=19.6
 PASS reclaim feed is not a passenger entrance blocks bypass
 PASS reclaim feed continuous from outside facade at x=26.4
@@ -266,4 +352,4 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-267 route checks passed
+353 route checks passed

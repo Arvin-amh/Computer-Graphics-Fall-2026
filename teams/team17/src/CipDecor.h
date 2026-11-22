@@ -10,7 +10,7 @@ public:
             float y=4.0f+4*f;face({{x-1.7f,y,z-.06f},{x+1.7f,y,z-.06f},{x+1.7f,y,z+.06f},{x-1.7f,y,z+.06f}});
         }glPopAttrib();
     }
-    static void ground(const InteriorProps& p){
+    static void ground(const InteriorProps& p,int last=5){
         rug(54,.313f,31.8f,4.3f,3.8f);
         at(48.4f,.3f,30.5f,[&]{glRotatef(90,0,1,0);desk(p,"","",2.6f);});
         color(.42f,.31f,.21f);box(47.25f,1.95f,30.5f,.1f,3.2f,5.5f);
@@ -40,7 +40,7 @@ public:
         p.signAt("UPPER FLOORS","BUSINESS / PRIVATE SUITES",44,3.15f,27,5.5f);
         glassCase(56.8f,1.36f,22.3f,2.3f,.55f,.75f);
         // A cantilevered entrance canopy and a restrained facade band system.
-        color(.36f,.44f,.42f);for(float y:{4.12f,8.12f})box(54,y,34.13f,28,.12f,.18f);
+        color(.36f,.44f,.42f);for(int f=1;f<=last+1;++f)box(54,.12f+4*f,34.13f,28,.12f,.18f);
         color(.64f,.51f,.32f);for(float x:{51.7f,56.3f})box(x,1.75f,34.17f,.10f,2.9f,.12f);
         for(float x:{50.2f,57.8f}){MatrixScope m;glTranslatef(x,3.20f,36);glRotatef(-5,1,0,0);color(.29f,.42f,.42f);box(0,0,0,.10f,.14f,4.0f);}
         p.signAt("AP CIP","PRIVATE LOUNGE",54,3.55f,37.95f,7);
@@ -63,7 +63,8 @@ public:
         p.signAt("TERMINAL CONNECTION","CIP PASS / SECURITY CHECK",41,7.2f,29.5f,6,90);
         p.signAt("CIP BUSINESS FLOOR","MEETING / WORK / TERMINAL",56,7.25f,30.7f,8,180);
     }
-    static void suites(const InteriorProps& p){
+    static void suites(const InteriorProps& p,int floor=2){
+        MatrixScope storey;glTranslatef(0,4.0f*(floor-2),0);
         for(int i=0;i<2;++i){float x=50.5f+i*10.5f;
             rug(x-.2f,8.313f,24.1f,5.6f,5.0f);
             at(x,8.3f,23.1f,[]{glRotatef(90,0,1,0);
@@ -75,7 +76,7 @@ public:
             at(x-2.45f,8.3f,26,[&]{glRotatef(90,0,1,0);desk(p,"","",2.0f);});
             color(.47f,.36f,.26f);box(x-2.9f,9.3f,21.1f,.8f,2,1.2f);
             at(x+5,8.3f,21.25f,[]{washroom();});
-            p.signAt("SUITE "+std::to_string(301+i),"PRIVATE ROOM / EN-SUITE",x+1.9f,11.3f,27.85f,4.3f);
+            p.signAt("SUITE "+std::to_string(100*(floor+1)+i+1),"PRIVATE ROOM / EN-SUITE",x+1.9f,11.3f,27.85f,4.3f);
             p.signAt("BATHROOM","SHOWER / WC",x+5,10.95f,24.42f,2.7f);
             at(x+4.35f,8.3f,24.3f,[]{glRotatef(90,0,1,0);color(.43f,.32f,.22f);box(.6f,1.2f,0,1.2f,2.4f,.06f);});
             // Bedroom door is fully swung against the partition, clear of its opening.
@@ -86,7 +87,7 @@ public:
             });
             glassCase(x+5.9f,8.38f,21.2f,1.35f,2.0f,1.35f);
         }
-        p.signAt("PRIVATE SUITES 301-302","QUIET FLOOR / RECEPTION ASSISTANCE",56.5f,11.25f,33.25f,10,180);
+        p.signAt("PRIVATE SUITES "+std::to_string(100*(floor+1)+1)+"-"+std::to_string(100*(floor+1)+2),"QUIET FLOOR / RECEPTION ASSISTANCE",56.5f,11.25f,33.25f,10,180);
         at(66.5f,8.3f,32.8f,[]{InteriorProps::plant();});
     }
 private:
