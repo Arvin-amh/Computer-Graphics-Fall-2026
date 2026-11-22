@@ -70,7 +70,7 @@ inline void sign(const std::string& text,float x,float y,float z,float pixel=.16
 inline void wheels(float halfWidth,float front,float back) {
     for(int side:{-1,1}) for(float axle:{front,back}) {
         MatrixScope m;glTranslatef(side*halfWidth,.39f,axle);glRotatef(-side*90.0f,0,0,1);
-        color(.08f,.12f,.14f);closedCylinder(.38f,.23f,8);
+        color(.08f,.12f,.14f);closedCylinder(.38f,.23f,6);
     }
 }
 inline void serviceTruck(int type=0) {

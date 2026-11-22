@@ -105,7 +105,7 @@ public:
     }
     static void monitor() {
         color(.09f,.16f,.19f);box(0,.25f,0,.08f,.5f,.12f);box(0,.55f,0,.66f,.42f,.08f);
-        color(.18f,.50f,.60f);box(0,.55f,.045f,.57f,.32f,.012f);
+        color(.18f,.50f,.60f);face({{-.285f,.39f,.052f},{.285f,.39f,.052f},{.285f,.71f,.052f},{-.285f,.71f,.052f}});
     }
     void desk(const std::string& title,const std::string& detail,float width=3) const {
         color(.78f,.76f,.67f);box(0,.56f,0,width,1.12f,1.1f);

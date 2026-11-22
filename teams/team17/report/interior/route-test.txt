@@ -233,5 +233,52 @@ int main(){
  for(int i=0;i<team17::TerminalInterior::kCheckInCount;++i){if(!connected[i])throw std::runtime_error("disconnected check-in belt");++count;std::cout<<"PASS counter "<<team17::TerminalInterior::counterNumber(i)<<" conveyor connected to airside outlet\n";}
  if(belts.back().x-belts.back().z/2>=-40)throw std::runtime_error("belt does not exit terminal");
  ++count;std::cout<<"PASS baggage conveyor extends outside terminal facade\n";
+ auto service=reach({-66,0,3},-66,9,"service vehicle gate from airside");
+ service=reach(service,-66,13,"garage rear service door");height(service,.3f);
+ service=reach(service,-68,25,"secure ground service parking aisle");
+ blocked({-66,0,39},-66,32,"garage ground front is closed to public");
+ auto park=reach({-1.5f,0,48},-1.5f,43,"public parking approach from city entrance");
+ park=reach(park,-51.6f,43,"independent public garage driveway");park=reach(park,-51.6f,39,"public ramp lower landing");height(park,.3f);
+ park=reach(park,-54.1f,39,"protected pedestrian ramp entrance");park=reach(park,-54.1f,16,"P1 ramp upper landing");height(park,3.5f);
+ park=reach(park,-54.1f,13.5f,"P1 turning landing under P2 bridge");park=reach(park,-68.7f,13.5f,"P1 parking deck access");
+ park=reach(park,-68.7f,34.5f,"P1 clear parking aisle");park=reach(park,-60.9f,34.5f,"P2 ramp entrance from P1");height(park,3.5f);
+ park=reach(park,-60.9f,12,"P2 protected ramp upper landing");height(park,6.7f);
+ park=reach(park,-60.9f,9,"P2 turning landing");park=reach(park,-68.7f,9,"P2 upper public deck");
+ park=reach(park,-68.7f,28,"P2 parking aisle");height(park,6.7f);
+ park=reach(park,-68.7f,9,"P2 return to upper landing");park=reach(park,-60.9f,9,"P2 return to ramp");
+ park=reach(park,-60.9f,34.5f,"P2 ramp descent to P1");height(park,3.5f);
+ park=reach(park,-68.7f,34.5f,"P1 return from upper ramp");park=reach(park,-68.7f,13.5f,"P1 return to exit landing");
+ park=reach(park,-54.1f,13.5f,"public exit ramp approach");park=reach(park,-54.1f,39,"public exit ramp descent");height(park,.3f);
+ for(auto r:team17::AirsideSecurity::runs()){
+  float x=(r.x0+r.x1)/2,z=(r.z0+r.z1)/2;
+  if(r.z0==r.z1)blocked({x,0,z+1},x,z-1,"continuous horizontal airside fence");
+  else blocked({x+1,0,z},x-1,z,"continuous vertical airside fence");
+ }
+ auto freight=reach({55,0,14},55,8.5f,"cargo controlled vehicle gate");
+ blocked({45,0,12},45,7,"cargo fence outside authorised gate");
+ blocked({-60,0,10},-60,5,"garage airside fence outside service gate");
+ // Sweep a conservative body, wing and tail footprint along pushback and taxi.
+ auto footprints=[](float x,float z,float angle){std::vector<std::vector<glm::vec2>> out;
+  for(auto r:std::vector<glm::vec4>{{-1.5f,-10.8f,1.5f,10.2f},{-6.65f,-5.3f,6.65f,1.3f},{-3.5f,-9.4f,3.5f,-6.6f}}){
+   std::vector<glm::vec2> q;for(auto a:std::vector<glm::vec2>{{r.x,r.y},{r.z,r.y},{r.z,r.w},{r.x,r.w}})
+    q.push_back({x+std::cos(angle)*a.x+std::sin(angle)*a.y,z-std::sin(angle)*a.x+std::cos(angle)*a.y});out.push_back(q);
+  }return out;
+ };
+ auto separated=[](const std::vector<glm::vec2>& a,const std::vector<glm::vec2>& b,float margin){
+  for(const auto* p:{&a,&b})for(size_t k=0;k<p->size();++k){auto e=(*p)[(k+1)%p->size()]-(*p)[k];auto n=glm::normalize(glm::vec2(-e.y,e.x));
+   float lo=1e9f,hi=-1e9f,l=1e9f,h=-1e9f;for(auto q:a){float t=glm::dot(q,n);lo=std::min(lo,t);hi=std::max(hi,t);}for(auto q:b){float t=glm::dot(q,n);l=std::min(l,t);h=std::max(h,t);}
+   if(l-hi>margin||lo-h>margin)return true;
+  }return false;
+ };
+ for(int moving=0;moving<3;++moving){auto c=team17::Airliner::center(moving);std::vector<glm::vec3> poses;
+  for(int k=0;k<=40;++k)poses.push_back({c.x,-13-11.5f*k/40,0});
+  for(int k=0;k<=90;++k){float a=team17::kPi*k/180;poses.push_back({c.x+7*(1-std::cos(a)),-24.5f-7*std::sin(a),-a});}
+  for(float x=c.x+7;x>=-36;x-=.25f)poses.push_back({x,-31.5f,-team17::kPi/2});
+  for(auto pose:poses)for(auto a:footprints(pose.x,pose.y,pose.z)){
+   for(auto q:a)if(q.y<team17::RunwayAccess::kEdge+.3f)throw std::runtime_error("taxi wing enters runway before holding point");
+   for(int parked=0;parked<3;++parked)if(parked!=moving){auto c=team17::Airliner::center(parked);for(auto b:footprints(c.x,c.z,0))if(!separated(a,b,.6f))throw std::runtime_error("pushback or taxi hits a parked aircraft");}
+  }
+  ++count;std::cout<<"PASS swept pushback and taxi clearance for stand "<<moving+1<<" (60 cm minimum margin)\n";
+ }
  std::cout<<count<<" route checks passed\n";
 }

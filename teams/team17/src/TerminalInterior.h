@@ -4,6 +4,8 @@
 #include "CipDecor.h"
 #include "MainTerminalDecor.h"
 #include "TaxiRank.h"
+#include "ParkingGarage.h"
+#include "AirsideSecurity.h"
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -42,9 +44,16 @@ public:
     }
     static std::array<float,2> reclaimCenters(){return {19.6f,26.4f};}
     static std::vector<glm::vec4> reclaimFeeds(){std::vector<glm::vec4> v;for(float x:reclaimCenters())v.push_back({x,14.9f,1.2f,10.2f});return v;}
-    void init(Context& ctx){props_.initFont(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
+    void init(Context& ctx){props_.initFont(ctx);security_.init(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
         for(const auto& b:collisionLayout())ctx.addCollider({b.minimum.x*sx,b.minimum.y,b.minimum.z*sz},{b.maximum.x*sx,b.maximum.y,b.maximum.z*sz});}
     void lighting(glm::vec3 eye)const{
+        if(eye.x>=-77&&eye.x<=-48&&eye.z>=6&&eye.z<=40){
+            float base=.3f+3.2f*std::clamp(int((eye.y-.3f)/3.2f),0,2);
+            const GLfloat pos[]={-68.7f,base+2.7f,24,1},diff[]={.30f,.30f,.26f,1};
+            glEnable(GL_LIGHT1);glLightfv(GL_LIGHT1,GL_POSITION,pos);glLightfv(GL_LIGHT1,GL_DIFFUSE,diff);
+            glLightf(GL_LIGHT1,GL_LINEAR_ATTENUATION,.06f);glLightf(GL_LIGHT1,GL_QUADRATIC_ATTENUATION,.015f);return;
+        }
+
         if(eye.z<14||eye.z>35||eye.x< -40||eye.x>69)return;
         const GLfloat diff[]={.22f,.23f,.21f,1},ambient[]={.012f,.012f,.010f,1};
         GLfloat positions[4][4]={{-15,3.7f,28,1},{0,7.6f,23,1},{0,11.7f,26,1},{54,10.9f,27,1}};
@@ -56,6 +65,8 @@ public:
         for(auto s:flights())if(s.group==0&&(cut<3||s.lower==0))stairRails(s);
         ceilingStrips(cut);MainTerminalDecor::accents(props_,visibleLevel(cut));exteriorSigns();bagGlass();exchangeGlass();if(cut<3)shopGlass();windows(0,cut);
     }
+    void drawGarage()const{ParkingGarage::draw(props_);security_.garageScreens();}
+    void drawSecurity()const{security_.draw(props_);}
     void drawTaxi()const{TaxiRank::draw(props_);}
     void drawCip(int cut)const{
         drawParts(1,cut);CipDecor::ground(props_,visibleLevel(cut,1));if(cut<3)cipBusiness();if(cut<2)for(int f=2;f<kCipFloors;++f)CipDecor::suites(props_,f);
@@ -105,10 +116,11 @@ public:
             int n=2;float z=s.z+s.direction*(i+(n-1)*.5f)*s.tread,top=s.base+(i+n)*s.rise;
             out.push_back({{s.x-s.width/2,top-n*s.rise,z-n*s.tread/2},{s.x+s.width/2,top,z+n*s.tread/2}});
         }
-        // Eight collision slices: <=26 cm risers, below the host 45 cm step limit; visible ramp remains smooth.
+        // Five support slices: 41 cm maximum, below the 45 cm host step limit.
+        // Five collision slices: <=26 cm risers, below the host 45 cm step limit; visible ramp remains smooth.
         for(int j=0;j<3;++j){auto a=bridgeStart(j),b=bridgeEnd(j),d=b-a;
             const float halfWidth=1.4f*glm::length(glm::vec2(d.x,d.z))/std::abs(d.z);
-            for(int i=0;i<8;++i){auto p=a+d*((i+.5f)/8);float dz=std::abs(d.z)/8;
+            for(int i=0;i<5;++i){auto p=a+d*((i+.5f)/5);float dz=std::abs(d.z)/5;
                 out.push_back({{p.x-halfWidth,p.y-.20f,p.z-dz/2},{p.x+halfWidth,p.y,p.z+dz/2}});}
             // Side boxes protect the glass while keeping the centre walking lane clear.
             glm::vec3 right{std::abs(d.z),0,d.x};right=glm::normalize(right)*1.4f;
@@ -122,11 +134,10 @@ public:
             out.push_back({{b.x,y,b.z-.94f},{c.x,y+2.05f,b.z-.86f}});
             out.push_back({{b.x+1.5f,y,b.z+.86f},{c.x,y+2.05f,b.z+.94f}}); // open turn from sloped corridor
             out.push_back({{b.x-1.45f,y,b.z-.04f},{b.x,y+2.05f,b.z+.04f}});
-            out.push_back({{p.x-1.45f,y-.20f,p.z-4},{p.x+1.1f,y,p.z+7}}); // cabin and threshold
+            out.push_back({{p.x-1.45f,y-.20f,p.z-4},{p.x+1.1f,y,p.z+8.55f}}); // cabin and threshold
             out.push_back({{p.x-1.5f,y,p.z-4},{p.x-.6f,y+2,p.z+5}}); // occupied left seating bank
             out.push_back({{p.x-1.5f,y,p.z+6.8f},{p.x-.48f,y+2,p.z+8.6f}});
             out.push_back({{p.x+.48f,y,p.z-4},{p.x+1.4f,y+2,p.z+8.6f}}); // occupied right seating bank
-            out.push_back({{p.x-.55f,y-.20f,p.z+7},{p.x+.55f,y,p.z+8.55f}});
             for(float z:{-4.05f,8.55f})out.push_back({{p.x-1.5f,y,p.z+z-.05f},{p.x+1.4f,y+2,p.z+z+.05f}});
         }
         for(float x:gateCenters())for(int side:{-1,1})out.push_back({{x+side*1.4f-.04f,4.3f,11},{x+side*1.4f+.04f,6.5f,14.2f}});
@@ -141,10 +152,15 @@ public:
         out.push_back({{34.8f,4.3f,31.06f},{40.2f,6.5f,31.14f}});
         out.push_back({{-39.8f,.3f,17.66f},{-28.0f,3.55f,17.74f}}); // glass at final baggage exit only
         // Conservative furniture footprints keep walkers off tables and beds.
-        for(auto p:diningPositions())out.push_back({{p.x-2,8.3f,p.y-.85f},{p.x+2,9.8f,p.y+.85f}});
+        // Dining furniture is decorative; reserve the finite collision budget
+        // for the secure perimeter, public vehicle ramps and parked vehicles.
         out.push_back({{-8.8f,.3f,32.9f},{-2.1f,1.4f,33.8f}});
         out.push_back({{-21.6f,8.3f,31.75f},{-15.4f,9.5f,33.75f}});
-        for(int f=2;f<kCipFloors;++f)for(int i=0;i<2;++i){float x=50.5f+i*10.5f,base=.3f+4*f;out.push_back({{x-1.3f,base,22.1f},{x+1.3f,base+1.3f,24.1f}});}
+        // The repeated bed footprints are inaccessible occupied columns on all suite floors.
+        for(int i=0;i<2;++i){float x=50.5f+i*10.5f;out.push_back({{x-1.3f,8.3f,22.1f},{x+1.3f,24.3f,24.1f}});}
+        for(float x:{-13.f,-7.f,-1.f})out.push_back({{x-.525f,4.3f,25.6f},{x+.525f,6.1f,30.8f}});
+        for(auto b:ParkingGarage::collisionLayout())out.push_back({b.a,b.b});
+        for(auto b:AirsideSecurity::collisionLayout())out.push_back({b.a,b.b});
         for(float x:{8.0f,11.5f})for(float z:{25.0f,30.0f})out.push_back({{x-.5f,4.3f,z-1.65f},{x+.5f,5.7f,z+1.65f}});
         out.push_back({{13.7f,4.3f,22.2f},{14.3f,5.3f,25.2f}});out.push_back({{13.3f,4.3f,32.1f},{14.1f,5.65f,32.9f}});
         out.push_back({{-24.6f,.3f,18.9f},{-24.4f,3.5f,23.4f}});
@@ -154,6 +170,10 @@ public:
         for(float x:{51.4f,60.f})out.push_back({{x-.05f,.30f,44.35f},{x+.05f,2.92f,44.45f}});
         // Merge touching coplanar boxes only when their rectangular union is exact.
         // This changes neither the walkable area nor any collision boundary.
+        for(size_t i=0;i<out.size();){bool inside=false;for(size_t j=0;j<out.size();++j)if(i!=j){auto a=out[i],b=out[j];
+            if(glm::all(glm::greaterThanEqual(a.minimum,b.minimum))&&glm::all(glm::lessThanEqual(a.maximum,b.maximum))){inside=true;break;}}
+            if(inside)out.erase(out.begin()+i);else ++i;
+        }
         bool merged=true;while(merged){merged=false;
             for(size_t i=0;i<out.size()&&!merged;++i)for(size_t j=i+1;j<out.size()&&!merged;++j)for(int axis=0;axis<3&&!merged;++axis){
                 int b=(axis+1)%3,c=(axis+2)%3;auto a=out[i],d=out[j];auto eq=[](float x,float y){return std::abs(x-y)<.0001f;};
@@ -164,7 +184,7 @@ public:
         return out;
     }
 private:
-    InteriorProps props_;
+    InteriorProps props_;AirsideSecurity security_;
     template<class F>static void at(float x,float y,float z,F fn){MatrixScope m;glTranslatef(x,y,z);fn();}
     void label(const std::string& a,const std::string& b,float x,float y,float z,float w=5,float yaw=0)const{props_.signAt(a,b,x,y,z,w,yaw);}
     static int visibleLevel(int cut,int group=0){return cut<2?(group==1?kCipFloors-1:2):3-cut;}
@@ -252,8 +272,8 @@ private:
         wallV(-16,22,33.8f,4.3f,3.0f,{});wallV(4,22,33.8f,4.3f,3.0f,{});
         wallH(22,-16,4,4.3f,3.0f,{{-4,4,2.7f}});
         for(float x:{-13.0f,-7.0f,-1.0f}){
-            for(float h:{.35f,.95f,1.55f})add(x,4.3f+h,28.2f,1.05f,.12f,5.2f,{.50f,.40f,.28f});
-            for(int side:{-1,1})add(x,5.18f,28.2f+side*2.55f,.10f,1.75f,.10f,rail);
+            for(float h:{.35f,.95f,1.55f})add(x,4.3f+h,28.2f,1.05f,.12f,5.2f,{.50f,.40f,.28f},false);
+            for(int side:{-1,1})add(x,5.18f,28.2f+side*2.55f,.10f,1.75f,.10f,rail,false);
         }
         // Raised gate links and segmented concourse: final check before each bay.
         group=2;

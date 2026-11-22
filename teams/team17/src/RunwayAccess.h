@@ -5,14 +5,14 @@
 namespace team17 {
 struct RunwayAccess {
     using Quad=std::vector<glm::vec3>;
-    static constexpr float kEdge=-33,kSurface=.05f;
+    static constexpr float kEdge=-40,kSurface=.05f;
     static std::vector<Quad> taxiSurfaces(){
         std::vector<Quad> out;
         // Taxiway parallel to runway, joined without overlapping the aircraft apron.
-        out.push_back({{-40,kSurface,-31.5f},{59,kSurface,-31.5f},{59,kSurface,-22.5f},{-40,kSurface,-22.5f}});
+        out.push_back({{-40,kSurface,-40.f},{59,kSurface,-40.f},{59,kSurface,-22.5f},{-40,kSurface,-22.5f}});
         // A curved runway entry. Clip every cell at the exact runway edge.
         for(int i=0;i<18;++i){float a=kPi/2+kPi*i/18,b=kPi/2+kPi*(i+1)/18;
-            Quad q;for(auto p:std::array<glm::vec2,4>{{{2,a},{10,a},{10,b},{2,b}}})q.push_back({-40+p.x*std::cos(p.y),kSurface,-33+p.x*std::sin(p.y)});
+            Quad q;for(auto p:std::array<glm::vec2,4>{{{2,a},{10,a},{10,b},{2,b}}})q.push_back({-40+p.x*std::cos(p.y),kSurface,-40+p.x*std::sin(p.y)});
             Quad clipped;for(size_t j=0;j<q.size();++j){auto p=q[j],n=q[(j+1)%q.size()];bool pi=p.z>=kEdge,ni=n.z>=kEdge;
                 if(pi)clipped.push_back(p);if(pi!=ni)clipped.push_back(p+(n-p)*((kEdge-p.z)/(n.z-p.z)));}
             float area=0;for(size_t j=0;j<clipped.size();++j){auto p=clipped[j],n=clipped[(j+1)%clipped.size()];area+=p.x*n.z-p.z*n.x;}
@@ -23,16 +23,25 @@ struct RunwayAccess {
         return out;
     }
     static void draw(){
+        // Lead-out lines follow the verified reverse-turn trajectory from each stand.
+        color(.94f,.76f,.27f);for(float x:{-21.9f,3.1f,28.1f}){
+            paint(x,.0925f,-24,.12f,1.1f);
+            for(int k=0;k<16;++k){float a=kPi*k/32,b=kPi*(k+1)/32;
+                glm::vec3 p{x+7*(1-std::cos(a)),.0925f,-24.5f-7*std::sin(a)},q{x+7*(1-std::cos(b)),.0925f,-24.5f-7*std::sin(b)};
+                auto d=glm::normalize(q-p),n=glm::vec3(-d.z,0,d.x)*.06f;face({p-n,p+n,q+n,q-n});
+            }
+        }
+
         color(.45f,.51f,.50f);for(auto q:taxiSurfaces()){if(glm::cross(q[1]-q[0],q[2]-q[0]).y<0)std::reverse(q.begin(),q.end());face(q);}
-        color(.94f,.76f,.27f);paint(9,(.08f)+.0125f,-27,97,.14f);
+        color(.94f,.76f,.27f);paint(9,(.08f)+.0125f,-31.5f,97,.14f);
         glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
-        for(int i=0;i<=25;++i){float a=kPi/2+(kPi-.37f)*i/25;for(float r:{5.93f,6.07f})glVertex3f(-40+r*std::cos(a),.08f,-33+r*std::sin(a));}glEnd();
-        paint(-61,(.08f)+.0125f,-31.15f,.14f,3.7f);
+        for(int i=0;i<=25;++i){float a=kPi/2+(kPi-.37f)*i/25;for(float r:{8.43f,8.57f})glVertex3f(-40+r*std::cos(a),.08f,-40+r*std::sin(a));}glEnd();
+        paint(-61,(.08f)+.0125f,-34.65f,.14f,10.7f);
         // Two solid holding bars and two broken bars on the taxiway side.
         auto hold=[](float x,float z,float yaw,float width){MatrixScope m;glTranslatef(x,.085f,z);glRotatef(yaw,0,1,0);
             for(float dz:{-.24f,-.08f})paint(0,(0)+.0125f,dz,width,.06f);
             for(float dz:{.08f,.24f})for(float dx=-width/2+.25f;dx<width/2;dx+=.7f)paint(dx,(0)+.0125f,dz,.40f,.06f);};
-        hold(-45.65f,-31,-19.47f,7.8f);hold(-61,-31.6f,0,16);
+        hold(-48.1f,-37.4f,-17.8f,7.8f);hold(-61,-38.6f,0,16);
     }
 };
 } // namespace team17

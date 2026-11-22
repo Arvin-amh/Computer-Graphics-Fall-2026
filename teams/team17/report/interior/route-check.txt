@@ -76,7 +76,7 @@ PASS A01 final check and rear door feet=4.3
 PASS A01 raised link feet=4.3
 PASS A01 segregated concourse bay feet=4.3
 PASS A01 jet bridge entrance feet=4.3
-PASS sloping bridge to level boarding turn feet=2.37812
+PASS sloping bridge to level boarding turn feet=2.455
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
@@ -84,13 +84,13 @@ PASS walkable cabin aisle between seats feet=2.25
 PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.37812
+PASS return into jet bridge turning area feet=2.455
 PASS gate A02 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS sloping bridge to level boarding turn feet=2.37812
+PASS sloping bridge to level boarding turn feet=2.455
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
@@ -98,13 +98,13 @@ PASS walkable cabin aisle between seats feet=2.25
 PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.37812
+PASS return into jet bridge turning area feet=2.455
 PASS gate A03 approach feet=4.3
 PASS final check opening feet=4.3
 PASS raised departure link feet=4.3
 PASS assigned concourse bay feet=4.3
 PASS open jet bridge junction feet=4.3
-PASS sloping bridge to level boarding turn feet=2.37812
+PASS sloping bridge to level boarding turn feet=2.455
 PASS side-facing cuff reaches actual door frame feet=2.25
 PASS open doorway into aircraft lobby feet=2.25
 PASS aircraft boarding lobby feet=2.25
@@ -112,7 +112,7 @@ PASS walkable cabin aisle between seats feet=2.25
 PASS cockpit through small open door feet=2.25
 PASS return through aircraft aisle feet=2.25
 PASS return through aircraft door feet=2.25
-PASS return into jet bridge turning area feet=2.37812
+PASS return into jet bridge turning area feet=2.455
 PASS arrival passport approach from A03 left of new corridor feet=4.3
 PASS upstairs passport customer position feet=4.3
 PASS passport exit to dedicated corridor entrance feet=4.3
@@ -352,4 +352,44 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-353 route checks passed
+PASS service vehicle gate from airside feet=0
+PASS garage rear service door feet=0.3
+PASS secure ground service parking aisle feet=0.3
+PASS garage ground front is closed to public blocks bypass
+PASS public parking approach from city entrance feet=0
+PASS independent public garage driveway feet=0
+PASS public ramp lower landing feet=0.3
+PASS protected pedestrian ramp entrance feet=0.3
+PASS P1 ramp upper landing feet=3.5
+PASS P1 turning landing under P2 bridge feet=3.5
+PASS P1 parking deck access feet=3.5
+PASS P1 clear parking aisle feet=3.5
+PASS P2 ramp entrance from P1 feet=3.5
+PASS P2 protected ramp upper landing feet=6.7
+PASS P2 turning landing feet=6.7
+PASS P2 upper public deck feet=6.7
+PASS P2 parking aisle feet=6.7
+PASS P2 return to upper landing feet=6.7
+PASS P2 return to ramp feet=6.7
+PASS P2 ramp descent to P1 feet=3.5
+PASS P1 return from upper ramp feet=3.5
+PASS P1 return to exit landing feet=3.5
+PASS public exit ramp approach feet=3.5
+PASS public exit ramp descent feet=0.3
+PASS continuous horizontal airside fence blocks bypass
+PASS continuous vertical airside fence blocks bypass
+PASS continuous vertical airside fence blocks bypass
+PASS continuous horizontal airside fence blocks bypass
+PASS continuous horizontal airside fence blocks bypass
+PASS continuous vertical airside fence blocks bypass
+PASS continuous horizontal airside fence blocks bypass
+PASS continuous vertical airside fence blocks bypass
+PASS continuous horizontal airside fence blocks bypass
+PASS continuous horizontal airside fence blocks bypass
+PASS cargo controlled vehicle gate feet=0
+PASS cargo fence outside authorised gate blocks bypass
+PASS garage airside fence outside service gate blocks bypass
+PASS swept pushback and taxi clearance for stand 1 (60 cm minimum margin)
+PASS swept pushback and taxi clearance for stand 2 (60 cm minimum margin)
+PASS swept pushback and taxi clearance for stand 3 (60 cm minimum margin)
+393 route checks passed

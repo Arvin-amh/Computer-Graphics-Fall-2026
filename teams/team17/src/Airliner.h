@@ -85,9 +85,9 @@ private:
     }
     static void wingsAndTail(){
         for(int side:{-1,1}){MatrixScope m;glScalef(float(side),1,1);
-            color(.75f,.80f,.82f);foil({1,-.35f,1.3f},{8.6f,.25f,-3.7f},{8.3f,.22f,-5.3f},{1,-.35f,-2.8f},.15f);
+            color(.75f,.80f,.82f);{MatrixScope shorter;glScalef(.76f,1,1);foil({1,-.35f,1.3f},{8.6f,.25f,-3.7f},{8.3f,.22f,-5.3f},{1,-.35f,-2.8f},.15f);
             color(.04f,.31f,.37f);face({{8.3f,.37f,-5.3f},{8.6f,.40f,-3.7f},{8.75f,1.25f,-4.2f},{8.55f,1.18f,-5.2f}});
-            color(.76f,.82f,.83f);foil({.45f,.1f,-7.0f},{3.5f,.4f,-8.4f},{3.3f,.4f,-9.3f},{.2f,.1f,-8.8f},.10f);
+            }color(.76f,.82f,.83f);foil({.45f,.1f,-7.0f},{3.5f,.4f,-8.4f},{3.3f,.4f,-9.3f},{.2f,.1f,-8.8f},.10f);
             color(.25f,.36f,.40f);box(3.2f,-.35f,-.2f,.18f,.75f,1.1f);
         }
         color(.025f,.29f,.36f);
