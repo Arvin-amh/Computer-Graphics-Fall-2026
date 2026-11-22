@@ -2,6 +2,7 @@
 #include "AirportServices.h"
 #include "TerminalInterior.h"
 #include "AirportOperations.h"
+#include "RunwayAccess.h"
 #include <array>
 #include <fstream>
 namespace team17 {
@@ -22,10 +23,6 @@ public:
         parentYaw_=view==3?12.0f:kTerminalYaw;
         if(list_) glDeleteLists(list_,1);
         list_=glGenLists(1); glNewList(list_,GL_COMPILE); drawAirport(); glEndList();
-        // Walls are solid but entrances and the central gate corridor remain clear.
-
-        collider(ctx,-61,-18,27,23,7,true,18,true);
-
         ctx.log("Team 17 Airport: expanded static Phase 1, replanned three-level terminal, CIP suites, raised gates and baggage belts");
     }
     void draw(const Context& ctx) const override {
@@ -51,43 +48,8 @@ private:
     template<typename F> void place(Placement p,F fn) const {
         MatrixScope m;glTranslatef(p.x,p.y,p.z);glRotatef(p.yaw,0,1,0);fn();
     }
-    void collider(Context& c,float x,float z,float w,float d,float h,bool door,
-                  float opening=4.4f,bool rearDoor=false) {
-        const float cx=x*sx_,cz=z*sz_;
-        if(rearDoor) {
-            c.addCollider({cx-w/2,0,cz-d/2},{cx-opening/2,h,cz-d/2+.3f});
-            c.addCollider({cx+opening/2,0,cz-d/2},{cx+w/2,h,cz-d/2+.3f});
-        } else c.addCollider({cx-w/2,0,cz-d/2},{cx+w/2,h,cz-d/2+.3f});
-        c.addCollider({cx-w/2,0,cz-d/2},{cx-w/2+.3f,h,cz+d/2});
-        c.addCollider({cx+w/2-.3f,0,cz-d/2},{cx+w/2,h,cz+d/2});
-        if(door) {
-            c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx-opening/2,h,cz+d/2});
-            c.addCollider({cx+opening/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
-        } else c.addCollider({cx-w/2,0,cz+d/2-.3f},{cx+w/2,h,cz+d/2});
-    }
     void tower() const {operations_.tower();}
-    void hangar() const {
-        // Both ends open: landside maintenance access and a runway-facing exit.
-        color(.79f,.81f,.77f);box(0,.15f,0,27,.3f,23);
-        box(-13.3f,3.5f,0,.4f,7,23);box(13.3f,3.5f,0,.4f,7,23);
-        {MatrixScope m;glTranslatef(0,7,0);glScalef(13.7f,4,11.7f);color(.34f,.46f,.49f);barrelRoof();}
-        for(int end:{-1,1}) {
-            color(.79f,.81f,.77f);
-            box(-11.25f,3.3f,end*11.3f,4.5f,6.6f,.4f);
-            box(11.25f,3.3f,end*11.3f,4.5f,6.6f,.4f);
-            box(0,6.8f,end*11.3f,27,.4f,.4f);
-            // Sliding leaves are parked against the jambs; no panel in the gap.
-            for(int side:{-1,1}) {
-                color(.12f,.28f,.34f);box(side*11.2f,3.35f,end*11.6f,3.8f,6.4f,.20f);
-                for(int rib=0;rib<6;++rib) {
-                    color(.47f,.59f,.59f);box(side*11.2f-1.5f+rib*.6f,3.35f,end*11.73f,.05f,6.2f,.04f);
-                }
-            }
-            color(.94f,.67f,.23f);box(0,6.95f,end*11.8f,27,.15f,.22f);
-            for(int i=0;i<5;++i)box(-7+i*3.5f,.315f,end*10.9f,1.8f,.025f,.15f);
-        }
-        place({0,7.4f,-11.95f,180},[]{sign("HANGAR",0,0,0,.18f);});
-    }
+    void hangar() const {operations_.hangar();}
     void cargo() const {operations_.cargo();}
     void aircraft() const { Airliner::draw(); }
     void sculpture() const {
@@ -138,9 +100,9 @@ private:
             glEnd();
         }
         color(.95f,.77f,.25f);
-        for(int i=0;i<13;++i)box((4+i*5)*sx_,.18f,43*sz_,2.5f*sx_,.02f,.12f*sz_);
-        for(int i=0;i<4;++i)box(74*sx_,.18f,(21+i*4)*sz_,.12f*sx_,.02f,2*sz_);
-        for(int i=0;i<5;++i)box((44+i*5)*sx_,.18f,14*sz_,2.5f*sx_,.02f,.12f*sz_);
+        for(int i=0;i<13;++i)paint((4+i*5)*sx_,(.18f)+.01f,43*sz_,2.5f*sx_,.12f*sz_);
+        for(int i=0;i<4;++i)paint(74*sx_,(.18f)+.01f,(21+i*4)*sz_,.12f*sx_,2*sz_);
+        for(int i=0;i<5;++i)paint((44+i*5)*sx_,(.18f)+.01f,14*sz_,2.5f*sx_,.12f*sz_);
         for(int bend=0;bend<2;++bend) {
             glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
             for(int i=0;i<=18;++i) {
@@ -155,11 +117,11 @@ private:
         }
         // Mark loading bays; trucks park clear of the through lane at z=14.
         color(.89f,.88f,.75f);
-        for(float x:{43.0f,49.0f,55.0f,61.0f,67.0f})box(x*sx_,.19f,8*sz_,.10f*sx_,.02f,5.5f*sz_);
+        for(float x:{43.0f,49.0f,55.0f,61.0f,67.0f})paint(x*sx_,(.19f)+.01f,8*sz_,.10f*sx_,5.5f*sz_);
         // Crossings connect the visitor gate and the CIP drop-off to sidewalks.
         color(.96f,.95f,.84f);
         for(float x:{3.25f,56.0f})for(int i=0;i<7;++i)
-            box(x*sx_,.215f,(40.35f+i*.88f)*sz_,2.8f*sx_,.025f,.42f*sz_);
+            paint(x*sx_,(.215f)+.0125f,(40.35f+i*.88f)*sz_,2.8f*sx_,.42f*sz_);
         color(.20f,.34f,.37f);box(66*sx_,1.8f,37*sz_,.12f,3.6f,.12f);
         place(at(68,37),[]{sign("CARGO",0,3.8f,0,.18f);});
     }
@@ -177,27 +139,20 @@ private:
         // Airside: runway behind all buildings, with threshold bars and edge lights.
         color(.17f,.23f,.26f);box(0,.025f,-39*sz_,plot_.width-10,.05f,12);
         color(.91f,.91f,.80f);
-        for(int i=-6;i<=6;++i)box(i*10*sx_,.065f,-39*sz_,4,.025f,.25f);
-        for(int end:{-1,1})for(int i=0;i<5;++i)box(end*67*sx_,.07f,(-43+i*2)*sz_,5,.025f,.8f);
+        for(int i=-6;i<=6;++i)paint(i*10*sx_,(.065f)+.0125f,-39*sz_,4,.25f);
+        for(int end:{-1,1})for(int i=0;i<5;++i)paint(end*67*sx_,(.07f)+.0125f,(-43+i*2)*sz_,5,.8f);
         for(int side:{-1,1})for(int i=-7;i<=7;++i) {
             if(side==1 && (i==-7 || i==-6))continue; // Keep hangar exit clear.
             place(at(i*10,-39+side*6.3f),[]{runwayLamp();});
         }
-        // Direct runway-facing hangar apron and a marked holding line.
-        color(.48f,.55f,.53f);box(-61*sx_,.04f,-30.8f*sz_,20,.08f,6.4f);
-        color(.94f,.76f,.27f);box(-61*sx_,.095f,-30.8f*sz_,.16f,.025f,6);
-        box(-61*sx_,.10f,-31.9f*sz_,18,.025f,.14f);
-        for(int i=0;i<12;++i)box((-69+i*1.4f)*sx_,.10f,-31.5f*sz_,.75f,.025f,.12f);
-        // Three distinct parking stands and a continuous taxiway.
-        color(.52f,.57f,.55f);box(-7*sx_,.02f,-11*sz_,100,.04f,35);
-        color(.45f,.51f,.50f);box(9*sx_,.03f,-27*sz_,100,.06f,9);
-        box(-40*sx_,.03f,-22*sz_,10,.06f,26);
-        color(.94f,.76f,.27f);box(9*sx_,.08f,-27*sz_,97,.025f,.14f);
+        // Apron and taxi surfaces meet at shared edges; no pavement covers runway.
+        color(.52f,.57f,.55f);box(-7*sx_,.025f,-8*sz_,100,.05f,29);
+        {MatrixScope m;glScalef(sx_,1,sz_);RunwayAccess::draw();}
         for(int i=0;i<3;++i) {
             const float x=Airliner::center(i).x;
-            color(.93f,.77f,.28f);box(x*sx_,.08f,-11*sz_,.12f,.025f,25);
-            box(x*sx_,.08f,1*sz_,18,.025f,.12f);
-            color(.84f,.85f,.75f);box((x-10)*sx_,.075f,-11*sz_,.10f,.02f,26);
+            color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-11*sz_,.12f,25);
+            paint(x*sx_,(.08f)+.0125f,1*sz_,18,.12f);
+            color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-11*sz_,.10f,26);
             place({x*sx_,Airliner::center(i).y,-13*sz_,0},[&]{aircraft();});
             // Dedicated tug with two linked baggage carts beside each aircraft.
             place(at(x+8,-3),[]{serviceTruck(0);});
@@ -208,11 +163,11 @@ private:
         // Aircraft hangar, service road, back-of-field tower and fuel facilities.
         place(at(-61,-18),[&]{hangar();});
         place(at(66,-26),[&]{tower();});
-        color(.47f,.52f,.50f);box(58*sx_,.025f,-14*sz_,35,.05f,34);
+        color(.47f,.52f,.50f);box(58*sx_,.025f,-9.75f*sz_,35,.05f,25.5f);
         place(at(55,-5),[&]{cargo();});
         for(float x:{46.0f,52.0f,64.0f})place(at(x,8),[]{serviceTruck(1);});
         place(at(28,-24,90),[]{serviceTruck(2);});
-        place(at(-42,-20),[]{serviceTruck(1);});
+        place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
         // Expanded terminal and three-storey CIP occupy the former hotel footprint.
         place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);interior_.drawMain(cutaway_);});
@@ -226,18 +181,18 @@ private:
         // Side route connects the hangar without cutting through parking stalls.
         box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
         box(-53*sx_,.045f,0,21,.09f,3);
-        box(-61*sx_,.045f,-3*sz_,4,.09f,6);
+        box(-53*sx_,.045f,-3*sz_,4,.09f,6);
         box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
         // Marked short-stay parking on the west and CIP drop-off on the east.
         color(.36f,.43f,.43f);box(-62*sx_,.025f,24*sz_,28,.05f,21);
         for(int i=0;i<6;++i) {
-            color(.88f,.88f,.76f);box((-75+i*5)*sx_,.075f,24*sz_,.1f,.025f,19);
+            color(.88f,.88f,.76f);paint((-75+i*5)*sx_,(.075f)+.0125f,24*sz_,.1f,19);
             if(i<5)place(at(-72.5f+i*5,19,i%2?180:0),[]{MatrixScope m;glScalef(.82f,.82f,.82f);serviceTruck(0);});
         }
         color(.34f,.42f,.43f);box(54.5f*sx_,.025f,48.75f*sz_,31,.05f,2.1f);
         for(int i=0;i<6;++i) {
-            color(.88f,.88f,.76f);box((40+i*6)*sx_,.075f,48.75f*sz_,.10f,.025f,2.0f);
+            color(.88f,.88f,.76f);paint((40+i*6)*sx_,(.075f)+.0125f,48.75f*sz_,.10f,2.0f);
             if(i<4)place(at(43+i*6,48.75f,90),[]{MatrixScope m;glScalef(.75f,.75f,.75f);serviceTruck(0);});
         }
         place(at(11,40),[&]{barrier();});

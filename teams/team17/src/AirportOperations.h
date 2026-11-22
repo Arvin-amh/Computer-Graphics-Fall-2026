@@ -1,5 +1,6 @@
 #pragma once
 #include "InteriorProps.h"
+#include "Hangar.h"
 #include <array>
 namespace team17 {
 // Cargo and tower use one plan for their visible openings and collision boxes.
@@ -24,8 +25,10 @@ public:
         add(67,15.70f,-26,10,.3f,9);
         for(int s:{-1,1}){add(67+s*4.85f,17.25f,-26,.16f,3,9);add(67,17.25f,-26+s*4.35f,10,3,.16f);}
         add(67,16.65f,-28.7f,7.8f,1.6f,2.0f); // three staffed consoles with chairs
+        for(auto b:Hangar::collisionLayout())out.push_back({b.a,b.b});
         return out;
     }
+    void hangar()const{Hangar::draw(props_);}
     void cargo()const{
         color(.72f,.76f,.71f);box(0,.15f,0,26,.3f,20);
         box(0,2.65f,-9.8f,26,4.7f,.4f);for(int s:{-1,1})box(s*12.8f,2.65f,0,.4f,4.7f,20);

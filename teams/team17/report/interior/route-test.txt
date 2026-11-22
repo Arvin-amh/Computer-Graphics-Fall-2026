@@ -1,12 +1,13 @@
 // These paths run against the exact structure registered by TerminalInterior::init.
 #include "TerminalInterior.h"
 #include "AirportOperations.h"
+#include "RunwayAccess.h"
 #include "engine/Collision.h"
 #include <cmath>
 #include <iostream>
 #include <stdexcept>
 int main(){
- std::cout<<"Route-world colliders: "<<team17::TerminalInterior::collisionLayout().size()+team17::AirportOperations::collisionLayout().size()<<" (external hangar not on these routes)\n";
+ std::cout<<"Route-world colliders: "<<team17::TerminalInterior::collisionLayout().size()+team17::AirportOperations::collisionLayout().size()<<" (terminal and all airport buildings)\n";
  citylab::CollisionWorld world;world.setBounds(-80,80,-50,50);
  for(const auto& b:team17::TerminalInterior::collisionLayout())world.add({b.minimum,b.maximum},"team17");
  for(const auto& b:team17::AirportOperations::collisionLayout())world.add({b.a,b.b},"team17");
@@ -113,9 +114,22 @@ int main(){
  link=reach(link,32,29.5f,"CIP to terminal return bridge");
  cip=reach(cip,42.6f,29.5f,"CIP suite stair approach");cip=cipUp(cip,4.3f);
  cip=reach(cip,45.3f,29.5f,"suites front corridor");
- for(int i=0;i<3;++i){float x=50.45f+i*6.9f;
-  auto q=reach(cip,x+1.1f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.1f,26,"suite doorway");q=reach(q,x+1.8f,25,"bedroom interior");
+ for(int i=0;i<2;++i){float x=50.5f+i*10.5f;
+  auto q=reach(cip,x+1.9f,29.5f,("suite "+std::to_string(301+i)+" approach").c_str());q=reach(q,x+1.9f,26,"suite doorway");
+  q=reach(q,x+1.9f,25.2f,"private bedroom circulation");q=reach(q,x+5,25.2f,"suite bathroom approach");q=reach(q,x+5,23.6f,"en-suite bathroom doorway");
  }
+ auto reception=reach({54,.3f,33},50.0f,30.5f,"CIP reception customer side");
+ auto vip=reach({54,.3f,31.3f},54.8f,29.1f,"CIP central lounge approach");vip=reach(vip,54.8f,24,"CIP path between conversation groups");
+ vip=reach(vip,60.4f,24,"CIP cafe and washroom aisle");vip=reach(vip,65.4f,26,"CIP washroom approach");vip=reach(vip,65.4f,23.6f,"CIP ground washroom doorway");
+ auto meeting=reach({45.3f,4.3f,29.5f},63,29.5f,"CIP clear terminal-to-meeting corridor");meeting=reach(meeting,63,27,"CIP meeting-room entrance");
+ auto hangar=reach({-53,0,-2},-53,-8,"hangar small service vehicle entrance");height(hangar,.3f);
+ hangar=reach(hangar,-53,-25,"hangar east vehicle lane");hangar=reach(hangar,-53,-28.6f,"hangar aircraft-door side aisle");
+ hangar=reach(hangar,-69.9f,-28.6f,"hangar cross aisle in front of maintenance aircraft");
+ hangar=reach(hangar,-70.3f,-10,"hangar west pedestrian aisle beside tool workcell");
+ hangar=reach(hangar,-70.3f,-9,"hangar front pedestrian cross aisle");hangar=reach(hangar,-53,-9,"hangar pedestrian link to service door");
+ for(auto q:team17::RunwayAccess::taxiSurfaces())for(auto p:q){if(p.z<team17::RunwayAccess::kEdge-.0001f)throw std::runtime_error("taxi pavement intrudes onto runway");}
+ ++count;std::cout<<"PASS taxi pavement stops at runway edge\n";
+
  // New waiting lounge: clear entrance, cross aisle, TV-facing seats and food-stair route.
  auto lounge=reach({16,4.3f,20.5f},16,27.5f,"waiting lounge approach beside food stair");
  lounge=reach(lounge,9.8f,27.5f,"cross aisle between TV-facing bench banks");
@@ -134,6 +148,10 @@ int main(){
  auto cab=reach({69,15.85f,-25},70,-23,"tower upper landing and observation aisle");
  cab=reach(cab,64,-23,"tower upper circulation in front of consoles");
  auto blocked=[&](glm::vec3 start,float x,float z,const char* label){auto q=walk(start,x,z);if(std::hypot(q.x-x,q.z-z)<.5f)throw std::runtime_error(std::string(label)+" can bypass");++count;std::cout<<"PASS "<<label<<" blocks bypass\n";};
+ blocked({-61,0,-3},-61,-8,"hangar landside wall outside small service doorway");
+ blocked({-66,.3f,-10},-66,-20,"hangar protected aircraft maintenance footprint");
+ blocked({-70,.3f,-18},-73,-18,"hangar occupied tool workcell");
+ blocked({60,4.3f,29.5f},60,25,"CIP meeting partition outside doorway");
  blocked({25,4.3f,22},29,22,"arrival corridor wall prevents bypass of passport");
  blocked({-22.2f,.3f,24.5f},-22.2f,22,"exchange service glass prevents walking through hatch");
  blocked({55,.3f,-7.8f},55,-11.5f,"cargo occupied pallet rack");

@@ -27,6 +27,11 @@ struct GlassScope {
         glDisable(GL_LIGHTING);glDisable(GL_TEXTURE_2D);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDepthMask(GL_FALSE);}
     ~GlassScope(){glPopAttrib();}
 };
+// Flat markings are paint, not raised six-faced blocks.
+inline void paint(float x,float y,float z,float w,float d){
+    glNormal3f(0,1,0);glBegin(GL_QUADS);glVertex3f(x-w/2,y,z-d/2);glVertex3f(x-w/2,y,z+d/2);
+    glVertex3f(x+w/2,y,z+d/2);glVertex3f(x+w/2,y,z-d/2);glEnd();
+}
 // Opaque facade behind window modules; keep a genuine central door opening.
 inline void facadeWithDoor(float width,float height,float z,float doorHeight=2.8f) {
     constexpr float opening=4.4f;
@@ -51,12 +56,22 @@ inline void wing() {
     face({c,c+lift,d+lift,d});face({d,d+lift,a+lift,a});
 }
 // Closed curved hangar shell: 16 roof facets + bottom + 2 end caps = 19 faces.
-inline void barrelRoof() {
+inline void barrelRoof(bool hollowShell=false) {
     constexpr int n=16;
     for(int i=0;i<n;++i) {
         const float a=kPi*i/n,b=kPi*(i+1)/n;
         face({{std::cos(a),std::sin(a),-1},{std::cos(b),std::sin(b),-1},
               {std::cos(b),std::sin(b),1},{std::cos(a),std::sin(a),1}});
+    }
+    if(hollowShell){
+        // A closed thin shell: visible inner vault, outer skin, end rings and bottom rims.
+        for(int i=0;i<n;++i){float a=kPi*i/n,b=kPi*(i+1)/n;
+            auto p=[](float t,float z,float r){return glm::vec3(r*std::cos(t),r*std::sin(t),z);};
+            face({p(a,-1,.98f),p(a,1,.98f),p(b,1,.98f),p(b,-1,.98f)});
+            for(int end:{-1,1})face({p(a,float(end),1),p(b,float(end),1),p(b,float(end),.98f),p(a,float(end),.98f)});
+        }
+        for(int side:{-1,1})face({{float(side),0,-1},{float(side),0,1},{side*.98f,0,1},{side*.98f,0,-1}});
+        return;
     }
     face({{-1,0,-1},{1,0,-1},{1,0,1},{-1,0,1}});
     std::vector<glm::vec3> front{{0,0,1}},back{{0,0,-1}};
@@ -64,7 +79,7 @@ inline void barrelRoof() {
     for(int i=n;i>=0;--i) back.push_back({std::cos(kPi*i/n),std::sin(kPi*i/n),-1});
     face(front);face(back);
 }
-// Composite authored module, reused 55 times on the terminal alone.
+// Authored frame components reused across the terminal and CIP facades.
 inline void facadeTrim(float x,float y,float w,float h){
     float l=x-w/2,r=x+w/2,b=y-h/2,t=y+h/2;
     face({{l,b,.18f},{r,b,.18f},{r,t,.18f},{l,t,.18f}});
@@ -74,8 +89,16 @@ inline void facadeTrim(float x,float y,float w,float h){
 inline void windowModule() {
     {GlassScope glass;glColor4f(.32f,.65f,.73f,.16f);glBegin(GL_QUADS);
         glVertex3f(-1,-.875f,.06f);glVertex3f(1,-.875f,.06f);glVertex3f(1,.875f,.06f);glVertex3f(-1,.875f,.06f);glEnd();}
-    color(.72f,.82f,.83f);facadeTrim(-1,0,.10f,1.95f);facadeTrim(1,0,.10f,1.95f);
-    facadeTrim(0,-.92f,2.1f,.10f);facadeTrim(0,.92f,2.1f,.10f);facadeTrim(0,0,.07f,1.8f);
+    // A joined frame avoids drawing the concealed ends of five overlapping trims.
+    color(.72f,.82f,.83f);
+    for(auto r:std::vector<glm::vec4>{{-1.05f,-.97f,-.95f,.97f},{.95f,-.97f,1.05f,.97f},{-.95f,-.97f,.95f,-.87f},{-.95f,.87f,.95f,.97f},{-.035f,-.87f,.035f,.87f}}){
+        MatrixScope leaf;glTranslatef((r.x+r.z)/2,(r.y+r.w)/2,.18f);glScalef(r.z-r.x,r.w-r.y,1);
+        face({{-.5f,-.5f,0},{.5f,-.5f,0},{.5f,.5f,0},{-.5f,.5f,0}});
+    }
+    for(float x:{-1.05f,1.05f,-.95f,.95f,-.035f,.035f}){
+        float h=std::abs(x)<.1f?.87f:std::abs(x)>1?.97f:.87f;
+        face({{x,-h,0},{x,-h,.18f},{x,h,.18f},{x,h,0}});}
+    for(float y:{-.97f,.97f,-.87f,.87f})face({{-1.05f,y,0},{1.05f,y,0},{1.05f,y,.18f},{-1.05f,y,.18f}});
 }
 inline void bollard() {
     color(.14f,.20f,.24f);closedCylinder(.14f,.65f,8);

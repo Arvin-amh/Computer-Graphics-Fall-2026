@@ -1,4 +1,4 @@
-Route-world colliders: 394 (external hangar not on these routes)
+Route-world colliders: 399 (terminal and all airport buildings)
 PASS entry security vestibule feet=0.3
 PASS entry luggage tray approach feet=0.3
 PASS entry X-ray loading end feet=0.3
@@ -168,13 +168,30 @@ PASS CIP upper landing feet=8.3
 PASS suites front corridor feet=8.3
 PASS suite 301 approach feet=8.3
 PASS suite doorway feet=8.3
-PASS bedroom interior feet=8.3
+PASS private bedroom circulation feet=8.3
+PASS suite bathroom approach feet=8.3
+PASS en-suite bathroom doorway feet=8.3
 PASS suite 302 approach feet=8.3
 PASS suite doorway feet=8.3
-PASS bedroom interior feet=8.3
-PASS suite 303 approach feet=8.3
-PASS suite doorway feet=8.3
-PASS bedroom interior feet=8.3
+PASS private bedroom circulation feet=8.3
+PASS suite bathroom approach feet=8.3
+PASS en-suite bathroom doorway feet=8.3
+PASS CIP reception customer side feet=0.3
+PASS CIP central lounge approach feet=0.3
+PASS CIP path between conversation groups feet=0.3
+PASS CIP cafe and washroom aisle feet=0.3
+PASS CIP washroom approach feet=0.3
+PASS CIP ground washroom doorway feet=0.3
+PASS CIP clear terminal-to-meeting corridor feet=4.3
+PASS CIP meeting-room entrance feet=4.3
+PASS hangar small service vehicle entrance feet=0.3
+PASS hangar east vehicle lane feet=0.3
+PASS hangar aircraft-door side aisle feet=0.3
+PASS hangar cross aisle in front of maintenance aircraft feet=0.3
+PASS hangar west pedestrian aisle beside tool workcell feet=0.3
+PASS hangar front pedestrian cross aisle feet=0.3
+PASS hangar pedestrian link to service door feet=0.3
+PASS taxi pavement stops at runway edge
 PASS waiting lounge approach beside food stair feet=4.3
 PASS cross aisle between TV-facing bench banks feet=4.3
 PASS front of lounge seats towards television feet=4.3
@@ -195,6 +212,10 @@ PASS tower entrance approach feet=0.4
 PASS tower ground elevator cab entrance feet=0.4
 PASS tower upper landing and observation aisle feet=15.85
 PASS tower upper circulation in front of consoles feet=15.85
+PASS hangar landside wall outside small service doorway blocks bypass
+PASS hangar protected aircraft maintenance footprint blocks bypass
+PASS hangar occupied tool workcell blocks bypass
+PASS CIP meeting partition outside doorway blocks bypass
 PASS arrival corridor wall prevents bypass of passport blocks bypass
 PASS exchange service glass prevents walking through hatch blocks bypass
 PASS cargo occupied pallet rack blocks bypass
@@ -245,4 +266,4 @@ PASS counter 2 conveyor connected to airside outlet
 PASS counter 3 conveyor connected to airside outlet
 PASS counter 4 conveyor connected to airside outlet
 PASS baggage conveyor extends outside terminal facade
-246 route checks passed
+267 route checks passed
