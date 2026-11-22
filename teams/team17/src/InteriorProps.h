@@ -103,6 +103,18 @@ public:
         color(type==0?.17f:.48f,type==0?.40f:.37f,.37f);box(0,.46f,0,.48f,.92f,.46f);
         color(.14f,.20f,.22f);box(0,.95f,0,.5f,.08f,.48f);
     }
+    static void flowerPlanter() {
+        color(.61f,.55f,.43f);box(0,.20f,0,1.4f,.40f,.55f);
+        color(.24f,.19f,.13f);box(0,.41f,0,1.22f,.035f,.42f);
+        for(int i=0;i<3;++i){float x=(i-1)*.42f,h=.74f+(i%2)*.10f;
+            color(.23f,.43f,.30f);box(x,(h+.42f)/2,0,.035f,h-.42f,.035f);
+            face({{x,.55f,0},{x-.19f,.63f,.10f},{x-.06f,.68f,0}});
+            color(i==1?.92f:.82f,i==1?.72f:.35f,.36f);
+            for(int k=0;k<4;++k){float a=k*kPi/2,b=(k+1)*kPi/2;
+                face({{x,h,0},{x+.14f*std::cos(a),h+.06f,.14f*std::sin(a)},{x+.14f*std::cos(b),h+.06f,.14f*std::sin(b)}});}
+            color(.96f,.81f,.36f);face({{x-.045f,h+.065f,-.045f},{x+.045f,h+.065f,-.045f},{x+.045f,h+.065f,.045f},{x-.045f,h+.065f,.045f}});
+        }
+    }
     static void plant() {
         color(.55f,.49f,.38f);closedCylinder(.30f,.45f,8);
         color(.23f,.43f,.31f);box(0,.9f,0,.10f,1,.10f);

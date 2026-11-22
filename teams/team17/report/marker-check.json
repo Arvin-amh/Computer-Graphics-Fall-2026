@@ -9,7 +9,7 @@
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "5.2 MB in 66 files (limit 15 MB)"
+      "detail": "4.7 MB in 66 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -21,13 +21,13 @@
       "id": "speed",
       "title": "fast enough",
       "status": "PASS",
-      "detail": "draw() 3.76 ms on average, 9.25 ms at most"
+      "detail": "draw() 4.58 ms on average, 8.57 ms at most"
     },
     {
       "id": "budget",
       "title": "vertex budget",
       "status": "PASS",
-      "detail": "96 794 of 100 000 vertices per frame"
+      "detail": "97 388 of 100 000 vertices per frame"
     },
     {
       "id": "bounds",
@@ -67,13 +67,13 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 5501365,
+    "folder_bytes": 4898992,
     "files": 66,
-    "draw_ms_avg": 3.75515276,
-    "draw_ms_max": 9.245417,
-    "update_ms_avg": 3.24333333e-05,
-    "vertices": 96794,
-    "primitives": 24065,
+    "draw_ms_avg": 4.57998103,
+    "draw_ms_max": 8.569167,
+    "update_ms_avg": 9.02777778e-05,
+    "vertices": 97388,
+    "primitives": 24217,
     "moving_geometry": false,
     "lights_day": 0,
     "lights_night": 0

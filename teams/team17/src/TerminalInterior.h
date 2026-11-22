@@ -360,7 +360,11 @@ private:
         at(17.3f,.3f,32,[&]{glRotatef(90,0,1,0);props_.desk("CAR RENTAL","TAXI / BUS / CIP",2.2f);});
         label("ARRIVALS EXIT","MEETING / GROUND TRANSPORT",24,3.2f,33.7f,7,180);
         at(30,.3f,31,[]{InteriorProps::trolley();});
-        at(10.5f,.3f,33,[]{InteriorProps::plant();});
+        // Greenery stays in wall-side pockets, outside kiosk queues and circulation.
+        at(14.35f,.3f,27.75f,[]{InteriorProps::plant();});
+        at(-24.65f,.3f,29.65f,[]{InteriorProps::plant();});
+        at(-38.6f,.3f,32.8f,[]{InteriorProps::plant();});
+        at(-10.5f,.3f,33.45f,[]{InteriorProps::flowerPlanter();});
         at(-37,.3f,32,[]{InteriorProps::bin();});
     }
     static void screeningBeltDetails(float x,float base,float z){
@@ -440,8 +444,9 @@ private:
             color(.18f,.29f,.33f);box(0,.43f,-.15f,2.8f,.86f,.1f);for(float x:{-1.0f,0.0f,1.0f})box(x,1.05f,-.19f,.24f,.20f,.06f);
             label("CHARGING / WI-FI","DEPARTURES  A01 A02 A03",0,2.5f,-.22f,4.5f);
         });
-        at(13.7f,4.3f,32.5f,[&]{color(.69f,.76f,.75f);box(0,.6f,0,.72f,1.2f,.65f);color(.15f,.38f,.47f);box(0,1.0f,.34f,.43f,.34f,.025f);label("WATER","REFILL",0,1.7f,0,1.6f);});
-        label("WAITING LOUNGE","TV / WATER / CHARGING",9,7.2f,32.8f,7);
+        at(13.7f,4.3f,32.5f,[&]{glRotatef(180,0,1,0);color(.69f,.76f,.75f);box(0,.6f,0,.72f,1.2f,.65f);color(.15f,.38f,.47f);box(0,1.0f,.34f,.43f,.34f,.025f);label("WATER","REFILL",0,1.7f,0,1.6f);});
+        label("WAITING LOUNGE","TV / WATER / CHARGING",9,7.2f,32.8f,7,180);
+        at(6,4.3f,33.45f,[]{InteriorProps::flowerPlanter();});
     }
     void exchange()const{
         color(.69f,.75f,.73f);box(-24.5f,1.9f,21.1f,.2f,3.2f,4.4f);
@@ -483,7 +488,7 @@ private:
         label("FOOD COURT / CAFE","SEATING / CHARGING / WI-FI",-7,11.4f,32.7f,13);
         label("DOWN TO BOARDING","GATES A01 A02 A03",20,11.4f,20.4f,8);
         for(float x:{-27.0f,-14.0f,0.0f,12.0f})arrow(x,8.325f,22,-90,{.20f,.65f,.96f});
-        at(31,8.3f,30,[]{InteriorProps::bin(1);});at(-37,8.3f,31,[]{InteriorProps::plant();});
+        at(31,8.3f,30,[]{InteriorProps::bin(1);});at(-38.8f,8.3f,33.2f,[]{InteriorProps::plant();});
     }
     void cipLounge()const{
         at(49,.3f,30,[&]{props_.desk("CIP RECEPTION","LOUNGE / BUSINESS / SUITES",3.5f);});

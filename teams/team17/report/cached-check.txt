@@ -1,11 +1,24 @@
-CityLab check summary from report/cached-check.json
-PASS folder size: 4.7 MB in 66 files (limit 15 MB)
-PASS starts and runs: 90 frames without exceptions
-PASS fast enough: draw() 3.73 ms on average, 8.41 ms at most
-PASS vertex budget: 96 410 of 100 000 vertices per frame
-PASS stays inside the plot: every vertex is inside 160 x 100 m, up to 40 m
-INFO moving geometry: no moving geometry found in one second (colour or texture animation is not detected)
-PASS lights: 0 own lights by day, 0 at night
-PASS textures: 2 of 16 textures, 400 colliders
-PASS the gate is open: a visitor can walk in through the 10 m gate
-PASS OpenGL usage: balanced glBegin/glEnd, push/pop and display lists
+[city] 32 plots, 770 lamps, 115 benches and flower beds, 1207 colliders, 1981 chunks
+[city] built in 146 ms
+[team17] Team 17 Airport: expanded static Phase 1, replanned three-level terminal, CIP suites, raised gates and baggage belts
+[team17] running on plot TR-4
+
+CityLab check  team17  plot TR-4
+
+  PASS  folder size            4.7 MB in 66 files (limit 15 MB)
+  PASS  starts and runs        90 frames without exceptions
+  PASS  fast enough            draw() 4.55 ms on average, 9.49 ms at most
+  PASS  vertex budget          97 004 of 100 000 vertices per frame
+  PASS  stays inside the plot  every vertex is inside 160 x 100 m, up to 40 m
+  INFO  moving geometry        no moving geometry found in one second (colour or texture animation is not detected)
+  PASS  lights                 0 own lights by day, 0 at night
+  PASS  textures               2 of 16 textures, 400 colliders
+  PASS  the gate is open       a visitor can walk in through the 10 m gate
+  PASS  OpenGL usage           balanced glBegin/glEnd, push/pop and display lists
+
+result: PASS (0 failed, 0 warnings)
+report: build/check/team17.json
+screenshots: build/check/team17/
+[city] warning: this driver cannot measure display lists; the city is drawn whole
+2026-11-22 10:17:35.711 citylab[73598:47997566] +[IMKClient subclass]: chose IMKClient_Modern
+2026-11-22 10:17:35.711 citylab[73598:47997566] +[IMKInputSession subclass]: chose IMKInputSession_Modern
