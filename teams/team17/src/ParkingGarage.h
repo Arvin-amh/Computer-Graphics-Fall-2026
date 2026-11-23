@@ -35,6 +35,7 @@ public:
             box(c.x-hx,c.base,c.z-hz,c.x+hx,c.base+1.5f,c.z+hz);
         }return v;
     }
+    static void drawCar(int variant){car(variant);}
     static void draw(const InteriorProps& p){
         color(.40f,.45f,.42f);box(-68.75f,.15f,23.25f,14.5f,.3f,25.5f);box(-51.6f,.15f,39,6.6f,.3f,2);
         for(float y:{3.5f,6.7f}){

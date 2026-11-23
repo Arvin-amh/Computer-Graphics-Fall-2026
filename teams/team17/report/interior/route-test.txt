@@ -280,6 +280,51 @@ int main(){
  // and along the loading aisle. Test buildings, fences, parked trucks and gate
  // furniture, rather than merely checking whether a pedestrian fits the gap.
  auto rect=[](float x,float z,float w,float d){return std::vector<glm::vec2>{{x-w/2,z-d/2},{x+w/2,z-d/2},{x+w/2,z+d/2},{x-w/2,z+d/2}};};
+ // Check the public T junction with a complete car envelope, including
+ // rounded corner surfaces. Edge samples catch clipping a concave kerb corner.
+ auto onStreet=[](glm::vec2 p){
+  for(auto q:team17::TerminalForecourt::roads())if(std::abs(p.x-q.x)<=q.z/2+.015f&&std::abs(p.y-q.y)<=q.w/2+.015f)return true;
+  for(int side:{-1,1}){float edge=side<0?-4.5f:1.5f,center=edge+side*1.5f;
+   if(p.x>=std::min(edge,center)-.01f&&p.x<=std::max(edge,center)+.01f&&p.y>=44.24f&&p.y<=45.76f&&glm::length(p-glm::vec2(center,45.75f))>=1.49f)return true;
+  }return false;
+ };
+ for(int route=0;route<3;++route){std::vector<glm::vec3> poses;
+  for(int k=0;k<=90;++k){float a=team17::kPi*k/180;
+   if(route==0)poses.push_back({2-5*std::cos(a),47.75f-5*std::sin(a),team17::kPi-a});
+   else if(route==1)poses.push_back({5-5*std::sin(a),44.75f-5*std::cos(a),team17::kPi*1.5f+a});
+   else poses.push_back({-11+8*std::cos(a),47.75f-8*std::sin(a),team17::kPi+a});
+  }
+  if(route==1)for(int k=1;k<=30;++k)poses.push_back({0,44.75f+k*.1f,0});
+  for(auto pose:poses){std::vector<glm::vec2> body;
+   for(auto q:rect(0,0,1.9f,4.1f))body.push_back({pose.x+std::cos(pose.z)*q.x+std::sin(pose.z)*q.y,pose.y-std::sin(pose.z)*q.x+std::cos(pose.z)*q.y});
+   for(int e=0;e<4;++e)for(int t=0;t<=10;++t)if(!onStreet(body[e]+(body[(e+1)%4]-body[e])*(t/10.f)))
+    throw std::runtime_error("forecourt car clips a kerb on junction route "+std::to_string(route));
+  }
+  ++count;std::cout<<"PASS public street car turn "<<route<<" stays on connected asphalt\n";
+ }
+ for(auto q:team17::TerminalForecourt::bayCars()){
+  auto body=rect(q.x,q.y,3.9f,1.8f);bool inside=false;
+  for(auto bay:team17::TerminalForecourt::layBys())if(std::abs(q.x-bay.x)+1.95f<bay.z/2&&std::abs(q.y-bay.y)+.9f<bay.w/2)inside=true;
+  if(!inside)throw std::runtime_error("forecourt car outside its lay-by");
+  for(auto b:team17::TerminalInterior::collisionLayout())if(b.maximum.y>.45f&&b.minimum.y<1.65f)
+   if(!separated(body,rect((b.minimum.x+b.maximum.x)/2,(b.minimum.z+b.maximum.z)/2,b.maximum.x-b.minimum.x,b.maximum.z-b.minimum.z),.2f))throw std::runtime_error("lay-by vehicle hits structure");
+  ++count;std::cout<<"PASS lay-by car fits within bay and clears entrance structure\n";
+ }
+ auto forecourt=reach({team17::TerminalForecourt::kPedestrianX,0,49.5f},team17::TerminalForecourt::kPedestrianX,35.7f,"dedicated city pedestrian entrance and central crossing");
+ forecourt=reach(forecourt,-18,35.7f,"continuous promenade to departures");forecourt=reach(forecourt,-18,32.8f,"landside promenade reaches screening entrance");
+ auto gardenWalk=reach({-7,0,45},-6,46.5f,"garden walk turns towards city-entry zebra");
+ gardenWalk=reach(gardenWalk,4.2f,46.5f,"marked crossing across inbound and outbound city lanes");
+ gardenWalk=reach(gardenWalk,4.2f,45,"garden crossing joins dedicated pedestrian entrance");
+ auto arrivalOutside=reach({24,0,45},24,35.7f,"arrival crossing reaches clear entrance forecourt");
+ arrivalOutside=reach(arrivalOutside,24,33,"arrival porch leads inside terminal");
+ for(float z:{35.7f,45.f,49.2f})for(float x=-40;x<=33;x+=.1f){
+  // The city gate is reserved for traffic; the pedestrian branch is on its east.
+  if(z>44&&x> -6&&x<3)continue;
+  for(auto q:team17::TerminalForecourt::seats())if(std::abs(x-q.x)<1.2f&&std::abs(z-q.y)<.58f)throw std::runtime_error("bench blocks promenade");
+  for(auto q:team17::TerminalForecourt::trees())if(std::abs(x-q.x)<2.8f&&std::abs(z-47.65f)<1.3f)throw std::runtime_error("garden bed blocks promenade");
+  if(std::abs(x+30)<1.55f&&std::abs(z-47.2f)<1.55f)throw std::runtime_error("landmark blocks promenade");
+ }
+ ++count;std::cout<<"PASS three promenades avoid benches, landscape beds and the landmark\n";
  // Sweep a real car-sized envelope through the P1-to-P2 junction and both
  // upper turns, including the visible columns, ramp handrails and floor support.
  std::vector<glm::vec4> garagePoses;

@@ -4,6 +4,7 @@
 #include "CipDecor.h"
 #include "MainTerminalDecor.h"
 #include "TaxiRank.h"
+#include "TerminalForecourt.h"
 #include "ParkingGarage.h"
 #include "AirsideSecurity.h"
 #include <array>
@@ -44,7 +45,7 @@ public:
     }
     static std::array<float,2> reclaimCenters(){return {19.6f,26.4f};}
     static std::vector<glm::vec4> reclaimFeeds(){std::vector<glm::vec4> v;for(float x:reclaimCenters())v.push_back({x,14.9f,1.2f,10.2f});return v;}
-    void init(Context& ctx){props_.initFont(ctx);security_.init(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
+    void init(Context& ctx){props_.initFont(ctx);security_.init(ctx);forecourt_.init(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
         for(const auto& b:collisionLayout())ctx.addCollider({b.minimum.x*sx,b.minimum.y,b.minimum.z*sz},{b.maximum.x*sx,b.maximum.y,b.maximum.z*sz});}
     void lighting(glm::vec3 eye)const{
         if(eye.x>=-77&&eye.x<=-48&&eye.z>=6&&eye.z<=40){
@@ -68,6 +69,7 @@ public:
     void drawGarage()const{ParkingGarage::draw(props_);security_.garageScreens();}
     void drawSecurity()const{security_.draw(props_);}
     void drawTaxi()const{TaxiRank::draw(props_);}
+    void drawForecourt()const{forecourt_.draw(props_);}
     void drawCip(int cut)const{
         drawParts(1,cut);CipDecor::ground(props_,visibleLevel(cut,1));if(cut<3)cipBusiness();if(cut<2)for(int f=2;f<kCipFloors;++f)CipDecor::suites(props_,f);
         for(auto s:flights())if(s.group==1&&(cut<2||s.lower<visibleLevel(cut,1)))stairRails(s);
@@ -184,7 +186,7 @@ public:
         return out;
     }
 private:
-    InteriorProps props_;AirsideSecurity security_;
+    InteriorProps props_;AirsideSecurity security_;TerminalForecourt forecourt_;
     template<class F>static void at(float x,float y,float z,F fn){MatrixScope m;glTranslatef(x,y,z);fn();}
     void label(const std::string& a,const std::string& b,float x,float y,float z,float w=5,float yaw=0)const{props_.signAt(a,b,x,y,z,w,yaw);}
     static int visibleLevel(int cut,int group=0){return cut<2?(group==1?kCipFloors-1:2):3-cut;}

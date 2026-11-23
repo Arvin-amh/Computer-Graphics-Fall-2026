@@ -395,6 +395,20 @@ PASS old cargo gate removed from truck loading bays feet=0
 PASS cargo forecourt fence behind CIP blocks bypass
 PASS CIP road shoulder fence prevents checkpoint bypass blocks bypass
 PASS garage airside fence outside service gate blocks bypass
+PASS public street car turn 0 stays on connected asphalt
+PASS public street car turn 1 stays on connected asphalt
+PASS public street car turn 2 stays on connected asphalt
+PASS lay-by car fits within bay and clears entrance structure
+PASS lay-by car fits within bay and clears entrance structure
+PASS dedicated city pedestrian entrance and central crossing feet=0
+PASS continuous promenade to departures feet=0
+PASS landside promenade reaches screening entrance feet=0.3
+PASS garden walk turns towards city-entry zebra feet=0
+PASS marked crossing across inbound and outbound city lanes feet=0
+PASS garden crossing joins dedicated pedestrian entrance feet=0
+PASS arrival crossing reaches clear entrance forecourt feet=0
+PASS arrival porch leads inside terminal feet=0.3
+PASS three promenades avoid benches, landscape beds and the landmark
 PASS P1-to-P2 vehicle route and return clear walls, cars, columns and handrails (1.9 x 4.1 m car, 15 cm margin)
 PASS all vehicle corners remain on ramp/landing/deck through the P2 route
 PASS P2 lower turning platform has a physical front guard blocks bypass
@@ -404,4 +418,4 @@ PASS swept pushback and taxi clearance for stand 2 (60 cm minimum margin)
 PASS swept pushback and taxi clearance for stand 3 (60 cm minimum margin)
 PASS complete runway entry turn clears hangar, parked aircraft and rear fence
 PASS complete aircraft landing envelope inside 150 x 16 m model runway with edge margin
-405 route checks passed
+419 route checks passed

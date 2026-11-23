@@ -40,12 +40,12 @@ public:
         p.signAt("AIRPORT TAXI","PICK-UP / LICENSED TAXIS",55.7f,2.97f,44.85f,8,180);
         p.signAt("AIRPORT TAXI","PICK-UP / LICENSED TAXIS",55.7f,2.97f,45.0f,8,0);
         p.signAt("TAXI PICK-UP","WAIT BEHIND THE KERB",60.0f,1.8f,44.28f,4.4f,180);
-        p.signAt("ENTRY / KEEP RIGHT","AIRPORT / CIP / CARGO",-3.5f,2.6f,48.4f,5.4f,0);
-        p.signAt("CITY EXIT","GIVE WAY / PUBLIC ROAD",1.8f,2.6f,48.4f,4.8f,180);
+        p.signAt("ENTRY / KEEP RIGHT","AIRPORT / CIP / CARGO",-5.2f,2.65f,48.2f,5.4f,0);
+        p.signAt("CITY EXIT","GIVE WAY / PUBLIC ROAD",5.4f,2.65f,48.2f,4.8f,180);
         p.signAt("CITY EXIT","FOLLOW RETURN LANE",65.0f,2.4f,37.5f,4.6f,90);
         color(.27f,.37f,.36f);box(65,1.2f,37.5f,.08f,2.4f,.08f);
-        color(.27f,.37f,.36f);for(float x:{-3.5f,1.8f})box(x,1.25f,48.4f,.08f,2.5f,.08f);
-        direction(-3.0f,.20f,47,0);direction(0,.20f,47,180);
+        color(.27f,.37f,.36f);for(float x:{-5.2f,5.4f})box(x,1.25f,48.2f,.08f,2.5f,.08f);
+        direction(-3.0f,.20f,49,0);direction(0,.20f,49,180);
         // Continuous yellow lane boundary; no parking structures along the city edge.
         color(.91f,.71f,.24f);paint(53,.183f,48.73f,20,.10f);
     }

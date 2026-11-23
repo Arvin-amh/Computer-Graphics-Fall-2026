@@ -9,7 +9,7 @@ namespace team17 {
 
 constexpr bool kUseDisplayList=true;
 constexpr float kTerminalYaw=0.0f; // Change only this parent to demonstrate hierarchy.
-constexpr float kBarrierAngle=58.0f;
+constexpr float kBarrierAngle=78.0f;
 
 class AirportZone : public Zone {
 public:
@@ -59,13 +59,13 @@ private:
     }
     void barrier() const {
         color(.20f,.35f,.37f);box(0,.7f,0,.5f,1.4f,.5f);
-        MatrixScope m;glTranslatef(2.2f,1.35f,0);
+        MatrixScope m;glTranslatef(1.5f,1.35f,0);
         const float angle=kBarrierAngle;
-        glTranslatef(-2.2f,0,0); // T(p)
+        glTranslatef(-1.5f,0,0); // T(p)
         glRotatef(angle,0,0,1); // R
-        glTranslatef(2.2f,0,0); // T(-p), p=(-2.2,0,0)
-        color(.94f,.69f,.20f);box(0,0,0,4.4f,.20f,.20f);
-        for(int i=0;i<4;++i) {color(.17f,.26f,.28f);box(-1.5f+i,0,.11f,.35f,.21f,.03f);}
+        glTranslatef(1.5f,0,0); // T(-p), p=(-1.5,0,0)
+        color(.94f,.69f,.20f);box(0,0,0,3.0f,.18f,.18f);
+        for(int i=0;i<4;++i) {color(.17f,.26f,.28f);box(-1.0f+i*.65f,0,.10f,.25f,.19f,.03f);}
     }
     void mathExhibit() const {
         MatrixScope m;
@@ -82,8 +82,6 @@ private:
             color(.22f,.28f,.30f);box(x*sx_,.08f,z*sz_,w*sx_,.16f,d*sz_);
         };
         // One continuous two-way route, entirely inside the assigned plot.
-        pavement(-1.5f,45,6,10);           // Shared 10 m city gate.
-        pavement(34.75f,41.25f,66.5f,6);        // Across the passenger frontage.
         pavement(74,28.5f,6,17);           // East service lane.
         pavement(55.5f,14,25,6);           // In front of cargo.
         pavement(55,8,26,6);               // Loading apron meets the shutters.
@@ -100,7 +98,6 @@ private:
             glEnd();
         }
         color(.95f,.77f,.25f);
-        for(int i=0;i<13;++i)paint((4+i*5)*sx_,(.18f)+.01f,41.25f*sz_,2.5f*sx_,.12f*sz_);
         for(int i=0;i<4;++i)paint(74*sx_,(.18f)+.01f,(21+i*4)*sz_,.12f*sx_,2*sz_);
         for(int i=0;i<5;++i)paint((44+i*5)*sx_,(.18f)+.01f,14*sz_,2.5f*sx_,.12f*sz_);
         for(int bend=0;bend<2;++bend) {
@@ -118,10 +115,6 @@ private:
         // Mark loading bays; trucks park clear of the through lane at z=14.
         color(.89f,.88f,.75f);
         for(float x:{43.0f,49.0f,55.0f,61.0f,67.0f})paint(x*sx_,(.19f)+.01f,8*sz_,.10f*sx_,5.5f*sz_);
-        // Crossings connect the visitor gate and the CIP drop-off to sidewalks.
-        color(.96f,.95f,.84f);
-        for(float x:{3.25f})for(int i=0;i<7;++i)
-            paint(x*sx_,(.215f)+.0125f,(40.35f+i*.88f)*sz_,2.8f*sx_,.42f*sz_);
         color(.20f,.34f,.37f);box(66*sx_,1.8f,37*sz_,.12f,3.6f,.12f);
         place(at(68,37),[]{sign("CARGO",0,3.8f,0,.18f);});
     }
@@ -173,12 +166,6 @@ private:
         // Expanded terminal and six-storey CIP occupy the former hotel footprint.
         place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);interior_.drawMain(cutaway_);});
         interior_.drawCip(cutaway_);
-        // Continuous visitor route: wide entrance spine, CIP forecourts.
-        color(.79f,.77f,.66f);box(3.25f*sx_,.04f,42*sz_,3,.08f,16*sz_);
-        box(0,.045f,38*sz_,plot_.width-12,.09f,4);
-        box(-18*sx_,.045f,36*sz_,6,.09f,4);
-        box(24*sx_,.045f,36*sz_,4,.09f,4);
-        box(54*sx_,.045f,36*sz_,5,.09f,4);
         // Side route connects the hangar without cutting through parking stalls.
         box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
         box(-53*sx_,.045f,0,21,.09f,3);
@@ -186,22 +173,11 @@ private:
         box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
         interior_.drawGarage();
-        // Public approach remains outside the airside fence; the service entrance is at the rear.
-        color(.22f,.28f,.30f);box(-26.55f,.08f,43,56.7f,.16f,5.5f);box(-51.6f,.08f,39.5f,6.6f,.16f,7);
-        color(.92f,.79f,.31f);for(float x=-49;x<0;x+=5)paint(x,.19f,43,2.3f,.1f);
-        color(.46f,.51f,.49f);box(-66,.05f,6,10,.1f,9); // controlled service approach
-        interior_.drawSecurity();
-        interior_.drawTaxi();
-        place(at(11,37.8f),[&]{barrier();});
-        place(at(-30,47.75f),[&]{MatrixScope m;glScalef(.8f,.8f,.8f);glRotatef(90,0,1,0);sculpture();});
-        for(int i=0;i<10;++i)if(i!=1)place(at(-68+i*15,37.3f,i%2?180:0),[i]{MatrixScope m;float f=1+.05f*(i%3);glScalef(f,1,f);bollard();});
-        for(int i=0;i<6;++i)if(i!=2)place(at(-64+i*23,35.5f,i%2?180:0),[]{bench();});
-        for(int i:{0,1,3})place(at(-71+i*21,47,i%2?25:-25),[]{treeBranch(3,1.5f);});
-        // Low planters and solar shelters add detail without blocking sightlines.
-        for(float x:{-69.f,-44.f,-22.f,-6.f}) {
-            color(.73f,.72f,.62f);box(x*sx_,.25f,47.5f*sz_,3,.5f,1.2f);
-            color(.24f,.43f,.30f);box(x*sx_,.62f,47.5f*sz_,2.8f,.3f,1.0f);
-        }
+        {MatrixScope m;glScalef(sx_,1,sz_);interior_.drawForecourt();}
+        color(.46f,.51f,.49f);box(-66,.05f,6,10,.1f,9);
+        interior_.drawSecurity();interior_.drawTaxi();
+        place(at(-4.8f,47.1f),[&]{barrier();});
+        place(at(-30,47.2f),[&]{MatrixScope m;glScalef(.5f,.85f,.5f);glRotatef(90,0,1,0);sculpture();});
         // Original mathematical demonstration remains reproducible on terminal roof.
         color(.24f,.34f,.36f);box(-32*sx_,13.6f,30*sz_,.25f,2.8f,.25f);
         mathExhibit();
