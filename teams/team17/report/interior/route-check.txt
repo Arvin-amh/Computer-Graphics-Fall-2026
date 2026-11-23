@@ -1,4 +1,4 @@
-Route-world colliders: 399 (terminal and all airport buildings)
+Route-world colliders: 400 (terminal and all airport buildings)
 PASS entry security vestibule feet=0.3
 PASS entry luggage tray approach feet=0.3
 PASS entry X-ray loading end feet=0.3
@@ -385,11 +385,20 @@ PASS continuous vertical airside fence blocks bypass
 PASS continuous horizontal airside fence blocks bypass
 PASS continuous vertical airside fence blocks bypass
 PASS continuous horizontal airside fence blocks bypass
+PASS continuous vertical airside fence blocks bypass
 PASS continuous horizontal airside fence blocks bypass
-PASS cargo controlled vehicle gate feet=0
-PASS cargo fence outside authorised gate blocks bypass
+PASS cargo controlled gate on east CIP road feet=0
+PASS cargo road beyond checkpoint feet=0
+PASS cargo turning approach inside secure yard feet=0
+PASS unobstructed cargo through aisle feet=0
+PASS old cargo gate removed from truck loading bays feet=0
+PASS cargo forecourt fence behind CIP blocks bypass
+PASS CIP road shoulder fence prevents checkpoint bypass blocks bypass
 PASS garage airside fence outside service gate blocks bypass
+PASS cargo truck swept envelope through relocated gate and bend, including reverse journey, 30 cm clearance
 PASS swept pushback and taxi clearance for stand 1 (60 cm minimum margin)
 PASS swept pushback and taxi clearance for stand 2 (60 cm minimum margin)
 PASS swept pushback and taxi clearance for stand 3 (60 cm minimum margin)
-393 route checks passed
+PASS complete runway entry turn clears hangar, parked aircraft and rear fence
+PASS complete aircraft landing envelope inside 150 x 16 m model runway with edge margin
+402 route checks passed

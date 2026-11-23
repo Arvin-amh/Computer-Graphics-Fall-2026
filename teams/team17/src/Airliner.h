@@ -8,7 +8,8 @@ namespace team17 {
 class Airliner {
 public:
     static constexpr float kFloor=-.60f,kDoorZ=5.9f,kDoorX=-1.45f;
-    static glm::vec3 center(int i){return {-21.9f+i*25,2.85f,-13};}
+    static constexpr float kStandZ=-5.5f;
+    static glm::vec3 center(int i){return {-21.9f+i*25,2.85f,kStandZ};}
     static glm::vec3 door(int i){return center(i)+glm::vec3{kDoorX,kFloor,kDoorZ};}
     static glm::vec3 turn(int i){return center(i)+glm::vec3{-3.1f,kFloor,kDoorZ};}
     static void draw(bool boarding=true){

@@ -137,23 +137,24 @@ private:
             glNormal3f(0,1,0);glBegin(GL_QUADS);glVertex3f(x,-.01f,z);glVertex3f(x,-.01f,z+td);glVertex3f(x+tw,-.01f,z+td);glVertex3f(x+tw,-.01f,z);glEnd();
         }
         // Airside: runway behind all buildings, with threshold bars and edge lights.
-        color(.17f,.23f,.26f);box(0,.025f,-44*sz_,plot_.width-10,.05f,8);
+        color(.17f,.23f,.26f);box(0,.025f,RunwayAccess::kRunwayCenter*sz_,plot_.width-10,.05f,RunwayAccess::kRunwayWidth*sz_);
         color(.91f,.91f,.80f);
-        for(int i=-6;i<=6;++i)paint(i*10*sx_,(.065f)+.0125f,-44*sz_,4,.25f);
-        for(int end:{-1,1})for(int i=0;i<5;++i)paint(end*67*sx_,(.07f)+.0125f,(-46.8f+i*1.4f)*sz_,5,.65f);
+        for(int i=-6;i<=6;++i)paint(i*10*sx_,(.065f)+.0125f,RunwayAccess::kRunwayCenter*sz_,4,.40f);
+        for(int end:{-1,1})for(int i=0;i<5;++i)paint(end*67*sx_,(.07f)+.0125f,(-46+i*3)*sz_,5,.80f);
+        for(int side:{-1,1})paint(0,.078f,(RunwayAccess::kRunwayCenter+side*(RunwayAccess::kRunwayWidth/2-.4f))*sz_,146*sx_,.12f);
         for(int side:{-1,1})for(int i=-7;i<=7;++i) {
             if(side==1 && (i==-7 || i==-6))continue; // Keep hangar exit clear.
-            place(at(i*10,-44+side*4.3f),[]{runwayLamp();});
+            place(at(i*10,RunwayAccess::kRunwayCenter+side*(RunwayAccess::kRunwayWidth/2+.3f)),[]{runwayLamp();});
         }
         // Apron and taxi surfaces meet at shared edges; no pavement covers runway.
-        color(.52f,.57f,.55f);box(-7*sx_,.025f,-8*sz_,100,.05f,29);
+        color(.52f,.57f,.55f);box(-7*sx_,.025f,-5*sz_,100,.05f,23);
         {MatrixScope m;glScalef(sx_,1,sz_);RunwayAccess::draw();}
         for(int i=0;i<3;++i) {
             const float x=Airliner::center(i).x;
-            color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-11*sz_,.12f,25);
-            paint(x*sx_,(.08f)+.0125f,1*sz_,18,.12f);
-            color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-11*sz_,.10f,26);
-            place({x*sx_,Airliner::center(i).y,-13*sz_,0},[&]{aircraft();});
+            color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-6*sz_,.12f,21);
+            paint(x*sx_,(.08f)+.0125f,4.5f*sz_,18,.12f);
+            color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-5*sz_,.10f,23);
+            place({x*sx_,Airliner::center(i).y,Airliner::kStandZ*sz_,0},[&]{aircraft();});
             // Dedicated tug with two linked baggage carts beside each aircraft.
             place(at(x+9.5f,-3),[]{serviceTruck(0);});
             for(int cart=0;cart<2;++cart)place(at(x+9.5f,-7-cart*3),[]{baggageCart();});
@@ -165,7 +166,7 @@ private:
         place(at(66,-26),[&]{tower();});
         color(.47f,.52f,.50f);box(58*sx_,.025f,-9.75f*sz_,35,.05f,25.5f);
         place(at(55,-5),[&]{cargo();});
-        for(float x:{46.0f,52.0f,64.0f})place(at(x,8),[]{serviceTruck(1);});
+        for(auto p:AirportOperations::cargoTruckPositions())place(at(p.x,p.y),[]{serviceTruck(1);});
         place(at(39,-14,90),[]{serviceTruck(2);});
         place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});

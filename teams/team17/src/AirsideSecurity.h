@@ -5,8 +5,12 @@ class AirsideSecurity {
 public:
     struct Run{float x0,z0,x1,z1;};
     struct Solid{glm::vec3 a,b;};
-    static std::vector<Run> runs(){return {{-79,-49,79,-49},{-79,-49,-79,8},{79,-49,79,10},
-        {-79,8,-69,8},{-63,8,-44,8},{-44,8,-44,19},{-44,19,-40,19},{35,14,35,10},{35,10,51.5f,10},{58.5f,10,79,10}};}
+    static constexpr float kCargoGateX=74,kCargoGateZ=28,kCargoGateWidth=7;
+    // The cargo forecourt is inside airside. Its checkpoint crosses the straight
+    // east road beside CIP, leaving the truck bays and their turning aisle open.
+    static std::vector<Run> runs(){return {{-79,-49,79,-49},{-79,-49,-79,8},{79,-49,79,kCargoGateZ},
+        {-79,8,-69,8},{-63,8,-44,8},{-44,8,-44,19},{-44,19,-40,19},
+        {35,14,35,18},{35,18,70.5f,18},{70.5f,18,70.5f,kCargoGateZ},{77.5f,kCargoGateZ,79,kCargoGateZ}};}
     static std::vector<Solid> collisionLayout(){std::vector<Solid> v;for(auto r:runs())v.push_back({{std::min(r.x0,r.x1)-.10f,0,std::min(r.z0,r.z1)-.10f},{std::max(r.x0,r.x1)+.10f,3.2f,std::max(r.z0,r.z1)+.10f}});return v;}
     void init(Context& ctx){
         constexpr int n=64;std::vector<unsigned char> rgba(n*n*4,0);
@@ -33,7 +37,8 @@ public:
             glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT);glDisable(GL_LIGHTING);color(.46f,.57f,.57f);glBegin(GL_LINES);
             for(float y:{.6f,2.72f,3.02f}){glVertex3f(a.x,y,a.z);glVertex3f(b.x,y,b.z);}glEnd();glPopAttrib();
         }
-        gate(p,-66,8,6,"SERVICE GARAGE","AIRPORT STAFF ONLY");gate(p,55,10,7,"CARGO / AIRSIDE","CONTROLLED VEHICLE ACCESS");
+        gate(p,-66,8,6,"SERVICE GARAGE","AIRPORT STAFF ONLY");
+        gate(p,kCargoGateX,kCargoGateZ,kCargoGateWidth,"CARGO / AIRSIDE","CONTROLLED VEHICLE ACCESS",true);
     }
     void garageScreens()const{
         mesh({-76,.3f,6},{-76,.3f,10.5f},3.2f);
@@ -51,10 +56,12 @@ private:
         face({{x-h,.05f,z+h},{x-h,.05f,z-h},{x-h,2.85f,z-h},{x-h,2.85f,z+h}});
         face({{x+h,.05f,z-h},{x+h,.05f,z+h},{x+h,2.85f,z+h},{x+h,2.85f,z-h}});
     }
-    void gate(const InteriorProps& p,float x,float z,float width,const char* name,const char* detail)const{
+    void gate(const InteriorProps& p,float x,float z,float width,const char* name,const char* detail,bool alongRoad=false)const{
         for(int s:{-1,1}){color(.25f,.39f,.40f);box(x+s*(width/2+.18f),1.8f,z,.22f,3.6f,.22f);
-            // Sliding leaves are retracted behind the adjacent fence, not across the opening.
-            float center=x+s*(width*.75f+.35f);mesh({center-width/4,.22f,z-.17f},{center+width/4,.22f,z-.17f},2.7f);
+            // Beside CIP the leaves fold along the road shoulders; they must not
+            // occupy the traffic lanes, the loading bays, or the neighbouring plot.
+            if(alongRoad)mesh({x+s*(width/2+.18f),.22f,z-width/2-.3f},{x+s*(width/2+.18f),.22f,z-.3f},2.7f);
+            else {float center=x+s*(width*.75f+.35f);mesh({center-width/4,.22f,z-.17f},{center+width/4,.22f,z-.17f},2.7f);}
             color(.87f,.68f,.25f);box(x+s*(width/2+.45f),.6f,z+.45f,.30f,1.2f,.30f);
         }
         color(.25f,.39f,.40f);box(x,3.65f,z,width+.6f,.16f,.24f);

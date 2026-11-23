@@ -3,13 +3,13 @@
   "plot": "TR-4",
   "result": "pass",
   "failures": 0,
-  "warnings": 0,
+  "warnings": 1,
   "checks": [
     {
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "10.1 MB in 110 files (limit 15 MB)"
+      "detail": "10.4 MB in 111 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -20,14 +20,14 @@
     {
       "id": "speed",
       "title": "fast enough",
-      "status": "PASS",
-      "detail": "draw() 5.31 ms on average, 12.11 ms at most"
+      "status": "WARN",
+      "detail": "draw() 6.15 ms on average, 17.26 ms at most (use display lists for static parts)"
     },
     {
       "id": "budget",
       "title": "vertex budget",
       "status": "PASS",
-      "detail": "99 115 of 100 000 vertices per frame"
+      "detail": "98 815 of 100 000 vertices per frame"
     },
     {
       "id": "bounds",
@@ -51,7 +51,7 @@
       "id": "textures",
       "title": "textures",
       "status": "PASS",
-      "detail": "3 of 16 textures, 399 colliders"
+      "detail": "3 of 16 textures, 400 colliders"
     },
     {
       "id": "gate",
@@ -67,13 +67,13 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 10538978,
-    "files": 110,
-    "draw_ms_avg": 5.3085301,
-    "draw_ms_max": 12.1095,
-    "update_ms_avg": 7.73333333e-05,
-    "vertices": 99115,
-    "primitives": 24822,
+    "folder_bytes": 10878124,
+    "files": 111,
+    "draw_ms_avg": 6.15055457,
+    "draw_ms_max": 17.257125,
+    "update_ms_avg": 0.000276355556,
+    "vertices": 98815,
+    "primitives": 24753,
     "moving_geometry": false,
     "lights_day": 0,
     "lights_night": 0

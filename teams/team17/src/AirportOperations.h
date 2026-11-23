@@ -7,6 +7,7 @@ namespace team17 {
 class AirportOperations {
 public:
     struct Solid{glm::vec3 a,b;};
+    static std::array<glm::vec2,3> cargoTruckPositions(){return {{{46,8},{52,8},{64,8}}};}
     void init(Context& ctx){props_.initFont(ctx);float sx=ctx.plot().width/160,sz=ctx.plot().depth/100;
         for(auto b:collisionLayout())ctx.addCollider({b.a.x*sx,b.a.y,b.a.z*sz},{b.b.x*sx,b.b.y,b.b.z*sz});}
     static std::vector<Solid> collisionLayout(){

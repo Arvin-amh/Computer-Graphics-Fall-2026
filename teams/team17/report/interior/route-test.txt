@@ -254,8 +254,13 @@ int main(){
   if(r.z0==r.z1)blocked({x,0,z+1},x,z-1,"continuous horizontal airside fence");
   else blocked({x+1,0,z},x-1,z,"continuous vertical airside fence");
  }
- auto freight=reach({55,0,14},55,8.5f,"cargo controlled vehicle gate");
- blocked({45,0,12},45,7,"cargo fence outside authorised gate");
+ auto freight=reach({74,0,34},74,23,"cargo controlled gate on east CIP road");
+ freight=reach(freight,74,20,"cargo road beyond checkpoint");
+ freight=reach(freight,70,14,"cargo turning approach inside secure yard");
+ freight=reach(freight,55,14,"unobstructed cargo through aisle");
+ freight=reach(freight,55,8.5f,"old cargo gate removed from truck loading bays");
+ blocked({45,0,20},45,16,"cargo forecourt fence behind CIP");
+ blocked({69,0,24},72,24,"CIP road shoulder fence prevents checkpoint bypass");
  blocked({-60,0,10},-60,5,"garage airside fence outside service gate");
  // Sweep a conservative body, wing and tail footprint along pushback and taxi.
  auto footprints=[](float x,float z,float angle){std::vector<std::vector<glm::vec2>> out;
@@ -270,15 +275,59 @@ int main(){
    if(l-hi>margin||lo-h>margin)return true;
   }return false;
  };
+ // A 2.6 x 5.9 m truck envelope includes mirrors and bumpers. Sweep it through
+ // the checkpoint, both directions, around the existing 6 m road-centre bend,
+ // and along the loading aisle. Test buildings, fences, parked trucks and gate
+ // furniture, rather than merely checking whether a pedestrian fits the gap.
+ auto rect=[](float x,float z,float w,float d){return std::vector<glm::vec2>{{x-w/2,z-d/2},{x+w/2,z-d/2},{x+w/2,z+d/2},{x-w/2,z+d/2}};};
+ std::vector<std::vector<glm::vec2>> freightObstacles;
+ for(auto b:team17::TerminalInterior::collisionLayout())if(b.maximum.y>.45f&&b.minimum.y<2.8f)
+  freightObstacles.push_back(rect((b.minimum.x+b.maximum.x)/2,(b.minimum.z+b.maximum.z)/2,b.maximum.x-b.minimum.x,b.maximum.z-b.minimum.z));
+ for(auto b:team17::AirportOperations::collisionLayout())if(b.b.y>.45f&&b.a.y<2.8f)
+  freightObstacles.push_back(rect((b.a.x+b.b.x)/2,(b.a.z+b.b.z)/2,b.b.x-b.a.x,b.b.z-b.a.z));
+ for(auto q:team17::AirportOperations::cargoTruckPositions())freightObstacles.push_back(rect(q.x,q.y,2.5f,5.9f));
+ using Fence=team17::AirsideSecurity;
+ for(int s:{-1,1}){
+  freightObstacles.push_back(rect(Fence::kCargoGateX+s*(Fence::kCargoGateWidth/2+.18f),Fence::kCargoGateZ,.22f,.22f));
+  freightObstacles.push_back(rect(Fence::kCargoGateX+s*(Fence::kCargoGateWidth/2+.45f),Fence::kCargoGateZ+.45f,.30f,.30f));
+  freightObstacles.push_back(rect(Fence::kCargoGateX+s*(Fence::kCargoGateWidth/2+.18f),Fence::kCargoGateZ-Fence::kCargoGateWidth/4-.3f,.05f,Fence::kCargoGateWidth/2));
+ }
+ std::vector<glm::vec3> freightPoses;
+ for(int k=0;k<=150;++k)freightPoses.push_back({74,35-k*.1f,0});
+ for(int k=1;k<=90;++k){float a=team17::kPi*k/180;freightPoses.push_back({68+6*std::cos(a),20-6*std::sin(a),a});}
+ for(int k=1;k<=220;++k)freightPoses.push_back({68-k*.1f,14,team17::kPi/2});
+ for(auto pose:freightPoses){std::vector<glm::vec2> body;
+  for(auto q:rect(0,0,2.6f,5.9f))body.push_back({pose.x+std::cos(pose.z)*q.x+std::sin(pose.z)*q.y,pose.y-std::sin(pose.z)*q.x+std::cos(pose.z)*q.y});
+  for(auto& obstacle:freightObstacles)if(!separated(body,obstacle,.30f))throw std::runtime_error("cargo truck route clearance at "+std::to_string(pose.x)+","+std::to_string(pose.y));
+ }
+ ++count;std::cout<<"PASS cargo truck swept envelope through relocated gate and bend, including reverse journey, 30 cm clearance\n";
  for(int moving=0;moving<3;++moving){auto c=team17::Airliner::center(moving);std::vector<glm::vec3> poses;
-  for(int k=0;k<=40;++k)poses.push_back({c.x,-13-11.5f*k/40,0});
-  for(int k=0;k<=90;++k){float a=team17::kPi*k/180;poses.push_back({c.x+7*(1-std::cos(a)),-24.5f-7*std::sin(a),-a});}
-  for(float x=c.x+7;x>=-36;x-=.25f)poses.push_back({x,-31.5f,-team17::kPi/2});
+  for(int k=0;k<=40;++k)poses.push_back({c.x,c.z+(team17::RunwayAccess::kTurnStart-c.z)*k/40,0});
+  for(int k=0;k<=90;++k){float a=team17::kPi*k/180;poses.push_back({c.x+7*(1-std::cos(a)),team17::RunwayAccess::kTurnStart-7*std::sin(a),-a});}
+  for(float x=c.x+7;x>=team17::RunwayAccess::kEntryX+4;x-=.25f)poses.push_back({x,team17::RunwayAccess::kTaxiCenter,-team17::kPi/2});
   for(auto pose:poses)for(auto a:footprints(pose.x,pose.y,pose.z)){
    for(auto q:a)if(q.y<team17::RunwayAccess::kEdge+.3f)throw std::runtime_error("taxi wing enters runway before holding point");
    for(int parked=0;parked<3;++parked)if(parked!=moving){auto c=team17::Airliner::center(parked);for(auto b:footprints(c.x,c.z,0))if(!separated(a,b,.6f))throw std::runtime_error("pushback or taxi hits a parked aircraft");}
   }
   ++count;std::cout<<"PASS swept pushback and taxi clearance for stand "<<moving+1<<" (60 cm minimum margin)\n";
  }
+ // Verify the complete runway-entry U turn against the maintenance hangar,
+ // parked aircraft and rear security fence, including full tail and wing sweep.
+ for(int k=0;k<=180;++k){float a=team17::kPi/2+team17::kPi*k/180;
+  float x=team17::RunwayAccess::kEntryX+8*std::cos(a),z=team17::RunwayAccess::kEdge+8*std::sin(a);
+  for(auto part:footprints(x,z,-a)){
+   for(auto q:part)if(q.y< -48.6f)throw std::runtime_error("runway entry aircraft reaches rear fence");
+   if(!separated(part,rect(-61,-18,27,23),.6f))throw std::runtime_error("runway entry aircraft hits hangar");
+   for(int i=0;i<3;++i){auto c=team17::Airliner::center(i);for(auto parked:footprints(c.x,c.z,0))if(!separated(part,parked,.6f))throw std::runtime_error("runway entry hits parked aircraft");}
+  }
+ }
+ ++count;std::cout<<"PASS complete runway entry turn clears hangar, parked aircraft and rear fence\n";
+ // A model-size aircraft landing straight along the runway must keep its
+ // full wing/body/tail envelope between the edge markings and behind the fence.
+ for(float x=-62;x<=62;x+=.5f)for(auto part:footprints(x,team17::RunwayAccess::kRunwayCenter,team17::kPi/2))for(auto q:part){
+  if(q.x< -75||q.x>75||std::abs(q.y-team17::RunwayAccess::kRunwayCenter)>team17::RunwayAccess::kRunwayWidth/2-.7f)
+   throw std::runtime_error("landing aircraft extends beyond runway usable width/length");
+ }
+ ++count;std::cout<<"PASS complete aircraft landing envelope inside 150 x 16 m model runway with edge margin\n";
  std::cout<<count<<" route checks passed\n";
 }
