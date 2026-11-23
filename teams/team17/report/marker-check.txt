@@ -1,8 +1,8 @@
 CityLab marker scene
-PASS folder size: 10.4 MB in 111 files (limit 15 MB)
+PASS folder size: 11.1 MB in 114 files (limit 15 MB)
 PASS starts and runs: 90 frames without exceptions
-PASS fast enough: draw() 5.79 ms on average, 12.37 ms at most
-PASS vertex budget: 99 199 of 100 000 vertices per frame
+PASS fast enough: draw() 5.88 ms on average, 13.44 ms at most
+PASS vertex budget: 99 335 of 100 000 vertices per frame
 PASS stays inside the plot: every vertex is inside 160 x 100 m, up to 40 m
 INFO moving geometry: no moving geometry found in one second (colour or texture animation is not detected)
 PASS lights: 0 own lights by day, 0 at night

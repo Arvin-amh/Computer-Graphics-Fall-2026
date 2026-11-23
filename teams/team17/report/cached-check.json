@@ -3,13 +3,13 @@
   "plot": "TR-4",
   "result": "pass",
   "failures": 0,
-  "warnings": 1,
+  "warnings": 0,
   "checks": [
     {
       "id": "folder",
       "title": "folder size",
       "status": "PASS",
-      "detail": "10.4 MB in 111 files (limit 15 MB)"
+      "detail": "11.1 MB in 114 files (limit 15 MB)"
     },
     {
       "id": "start",
@@ -20,14 +20,14 @@
     {
       "id": "speed",
       "title": "fast enough",
-      "status": "WARN",
-      "detail": "draw() 6.15 ms on average, 17.26 ms at most (use display lists for static parts)"
+      "status": "PASS",
+      "detail": "draw() 5.81 ms on average, 12.24 ms at most"
     },
     {
       "id": "budget",
       "title": "vertex budget",
       "status": "PASS",
-      "detail": "98 815 of 100 000 vertices per frame"
+      "detail": "98 951 of 100 000 vertices per frame"
     },
     {
       "id": "bounds",
@@ -67,13 +67,13 @@
     }
   ],
   "metrics": {
-    "folder_bytes": 10878124,
-    "files": 111,
-    "draw_ms_avg": 6.15055457,
-    "draw_ms_max": 17.257125,
-    "update_ms_avg": 0.000276355556,
-    "vertices": 98815,
-    "primitives": 24753,
+    "folder_bytes": 11684408,
+    "files": 114,
+    "draw_ms_avg": 5.80835046,
+    "draw_ms_max": 12.238041,
+    "update_ms_avg": 0.000108866667,
+    "vertices": 98951,
+    "primitives": 24787,
     "moving_geometry": false,
     "lights_day": 0,
     "lights_night": 0

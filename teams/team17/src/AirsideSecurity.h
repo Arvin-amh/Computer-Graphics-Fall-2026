@@ -43,7 +43,9 @@ public:
     void garageScreens()const{
         mesh({-76,.3f,6},{-76,.3f,10.5f},3.2f);
         mesh({-76,3.5f,6},{-76,3.5f,36},4.35f);mesh({-76,3.5f,10.5f},{-48.3f,3.5f,10.5f},3.2f);mesh({-76,6.7f,6},{-48.3f,6.7f,6},1.15f);
-        mesh({-76,3.5f,36},{-61.5f,3.5f,33},4.35f);mesh({-61.5f,3.5f,16},{-61.5f,3.5f,33},4.35f);
+        // Follow the actual front wall; a diagonal panel here cuts across the
+        // public P1 aisle and visually seals the only connection to the P2 ramp.
+        mesh({-76,3.5f,36},{-54.9f,3.5f,36},4.35f);mesh({-61.5f,3.5f,16},{-61.5f,3.5f,33},4.35f);
         mesh({-48.3f,.3f,6},{-48.3f,.3f,40},7.55f);mesh({-54.9f,.3f,16},{-54.9f,.3f,38},7.55f);
     }
 private:

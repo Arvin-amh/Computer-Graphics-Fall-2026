@@ -395,10 +395,13 @@ PASS old cargo gate removed from truck loading bays feet=0
 PASS cargo forecourt fence behind CIP blocks bypass
 PASS CIP road shoulder fence prevents checkpoint bypass blocks bypass
 PASS garage airside fence outside service gate blocks bypass
+PASS P1-to-P2 vehicle route and return clear walls, cars, columns and handrails (1.9 x 4.1 m car, 15 cm margin)
+PASS all vehicle corners remain on ramp/landing/deck through the P2 route
+PASS P2 lower turning platform has a physical front guard blocks bypass
 PASS cargo truck swept envelope through relocated gate and bend, including reverse journey, 30 cm clearance
 PASS swept pushback and taxi clearance for stand 1 (60 cm minimum margin)
 PASS swept pushback and taxi clearance for stand 2 (60 cm minimum margin)
 PASS swept pushback and taxi clearance for stand 3 (60 cm minimum margin)
 PASS complete runway entry turn clears hangar, parked aircraft and rear fence
 PASS complete aircraft landing envelope inside 150 x 16 m model runway with edge margin
-402 route checks passed
+405 route checks passed

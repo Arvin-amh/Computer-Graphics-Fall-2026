@@ -9,6 +9,8 @@ public:
     struct Ramp{float x,base;};
     struct Parked{float x,z,base,yaw;int style;};
     static std::vector<Parked> parkedCars(){return {{-73.2f,17.5f,3.5f,90,1},{-63,25,3.5f,0,2},{-73.2f,29.5f,3.5f,90,3},{-73.2f,17.5f,6.7f,90,2}};}
+    static std::vector<glm::vec2> columnCenters(){std::vector<glm::vec2> v;
+        for(float z:{11.f,18.f,26.f,35.8f})for(float x:{-75.75f,-61.75f})v.push_back({x>-62&&z>35?-63.3f:x,z});return v;}
     static std::vector<Ramp> ramps(){return {{-51.6f,.3f},{-58.2f,3.5f}};}
     static float rampHeight(float z,float base){float start=base<1?38.f:33.f,end=base<1?16.f:12.f;return base+3.2f*std::clamp((start-z)/(start-end),0.f,1.f);}
     static std::vector<Solid> collisionLayout(){
@@ -16,12 +18,12 @@ public:
         box(-76,0,10.5f,-61.5f,.3f,36);box(-54.9f,0,38,-48.3f,.3f,40);
         for(float y:{3.5f,6.7f}){box(-76,y-.24f,10.5f,-61.5f,y,36);box(-61.5f,y-.24f,y<4?10.5f:6.f,-48.3f,y,y<4?16.f:12.f);}
         box(-76,6.46f,6,-61.5f,6.7f,12);
-        box(-61.5f,3.26f,33,-54.9f,3.5f,40);
+        box(-61.5f,3.26f,33,-54.9f,3.5f,36);
         // Main facades are breathable steel screens above an opaque service plinth.
         box(-76.1f,.3f,6,-75.9f,7.85f,36);
         box(-76,3.5f,10.4f,-48.3f,6.7f,10.6f);box(-76,6.7f,5.9f,-48.3f,7.85f,6.1f);
         box(-76,.3f,10.4f,-69,3.5f,10.6f);box(-63,.3f,10.4f,-61.5f,3.5f,10.6f);
-        box(-76,.3f,35.9f,-61.5f,7.85f,36.1f); // absolutely no public entrance to service deck
+        box(-76,.3f,35.9f,-54.9f,7.85f,36.1f); // front guard also encloses the P1-to-P2 turning landing
         box(-61.6f,.3f,10.5f,-61.4f,3.5f,16);
         box(-61.6f,.3f,16,-61.4f,7.85f,33);box(-61.6f,.3f,33,-61.4f,3.5f,36);
         box(-48.4f,.3f,6,-48.2f,7.85f,40);
@@ -39,15 +41,15 @@ public:
             color(.40f,.45f,.44f);box(-68.75f,y-.12f,y<4?23.25f:21.f,14.5f,.24f,y<4?25.5f:30.f);
             box(-54.9f,y-.12f,y<4?13.25f:9.f,13.2f,.24f,y<4?5.5f:6.f);
         }
-        box(-58.2f,3.38f,36.5f,6.6f,.24f,7);
+        box(-58.2f,3.38f,34.5f,6.6f,.24f,3);
         // Closed secure ground front and sides; only the rear 6 m vehicle door opens.
-        color(.73f,.74f,.66f);box(-68.75f,1.9f,36,14.5f,3.2f,.2f);
+        color(.73f,.74f,.66f);box(-65.45f,1.9f,36,21.1f,3.2f,.2f);
         box(-76,1.9f,23.25f,.2f,3.2f,25.5f);box(-61.5f,1.9f,23.25f,.2f,3.2f,25.5f);
         box(-72.5f,1.9f,10.5f,7,3.2f,.2f);box(-62.25f,1.9f,10.5f,1.5f,3.2f,.2f);
         color(.23f,.35f,.37f);box(-66,3.18f,10.4f,6.2f,.25f,.4f);
         for(int level=0;level<3;++level){float base=.3f+level*3.2f;
-            color(.23f,.36f,.38f);box(-68.75f,base+1.12f,35.95f,14.5f,.14f,.15f);
-            for(float z:{11.f,18.f,26.f,35.5f})for(float x:{-75.75f,-61.75f}){
+            color(.23f,.36f,.38f);box(-65.45f,base+1.12f,35.95f,21.1f,.14f,.15f);
+            for(auto q:columnCenters()){float x=q.x,z=q.y;
                 color(.55f,.59f,.56f);box(x,base+1.5f,z,.35f,3.0f,.35f);
                 color(.88f,.67f,.23f);box(x,base+.40f,z,.39f,.8f,.39f);
                 color(.19f,.26f,.27f);box(x,base+.43f,z+.20f,.4f,.16f,.025f);
@@ -63,15 +65,31 @@ public:
             face({{r.x-3.3f,y1-.24f,far},{r.x+3.3f,y1-.24f,far},{r.x+3.3f,y0-.24f,near},{r.x-3.3f,y0-.24f,near}});
             // A 1.2 m walkway, protected by a handrail, accompanies each 5.4 m carriageway.
             for(int i=0;i<11;++i){float z=far+1+i*(near-far-2)/10,y=rampHeight(z,r.base);
-                color(.86f,.75f,.43f);paint(r.x,y+.015f,z,.10f,.95f);
+                color(.86f,.75f,.43f);paint(r.x+.6f,y+.015f,z,.10f,.95f);
             }
             color(.75f,.77f,.68f);face({{r.x-3.3f,y0+.018f,near},{r.x-2.1f,y0+.018f,near},{r.x-2.1f,y1+.018f,far},{r.x-3.3f,y1+.018f,far}});
             for(float x:{r.x-3.25f,r.x-2.05f,r.x+3.25f}){
                 color(.25f,.38f,.39f);glBegin(GL_LINES);glVertex3f(x,y0+1,near);glVertex3f(x,y1+1,far);glEnd();
                 for(int i=0;i<5;++i){float z=far+i*(near-far)/4,y=rampHeight(z,r.base);box(x,y+.5f,z,.06f,1,.06f);}
             }
-            p.signAt(r.base<1?"PUBLIC PARKING P1 / P2":"P2 / UPPER DECK","2.6 M CLEARANCE / KEEP RIGHT",r.x+0.5f,r.base+2.35f,near+.5f,5.2f);
+            p.signAt(r.base<1?"PUBLIC PARKING P1 / P2":"P2 / UPPER DECK","2.6 M CLEARANCE / KEEP RIGHT",r.x+0.5f,r.base+2.65f,near+.5f,5.2f);
         }
+        // The second ramp is reached FROM P1 through the east opening at z=33..36.
+        // Paint the actual vehicle turns, rather than suggesting a ground-level
+        // entrance into the elevated platform. Front screening stays at z=36.
+        color(.86f,.75f,.43f);paint(-63.1f,3.525f,34.3f,4.2f,.10f);
+        auto guide=[](float x,float z,float radius,bool upper){
+            for(int i=0;i<12;++i){float a=kPi*i/24,b=kPi*(i+1)/24;
+                auto point=[&](float t){float px=upper?x+radius*std::cos(t):x+radius*std::sin(t);
+                    float pz=upper?z-radius*std::sin(t):z+radius*std::cos(t);
+                    return glm::vec3{px,(upper&&pz<=12?6.7f:rampHeight(pz,3.5f))+.025f,pz};};
+                auto p=point(a),q=point(b),d=glm::normalize(q-p),n=glm::vec3(-d.z,0,d.x)*.05f;
+                face({p-n,p+n,q+n,q-n});
+            }
+        };
+        guide(-61,30.9f,3.4f,false);guide(-62.1f,13.5f,4.5f,true);
+        paint(-65.4f,6.725f,9,6.6f,.10f);
+        p.signAt("P2 / UPPER DECK","PUBLIC PARKING",-61.65f,5.0f,31.6f,2.4f,-90);
         glPushAttrib(GL_LIGHTING_BIT|GL_CURRENT_BIT);const GLfloat glow[]={.26f,.25f,.18f,1};glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,glow);
         color(.84f,.83f,.70f);for(float y:{3.24f,6.44f})for(float z:{19.f,29.f})paint(-68.7f,y,z,4,.12f);glPopAttrib();
         // Service vehicles: compact tugs, charging/recovery bench, marked workcell.
@@ -86,7 +104,7 @@ public:
         color(.26f,.39f,.40f);for(float y:{4.5f,6.1f,7.7f}){
             box(-76,y,23.25f,.10f,.09f,25.5f);box(-62.15f,y,10.5f,27.7f,.09f,.10f);
         }
-        for(float x:{-61.5f,-54.9f,-48.3f})for(float z:{16.f,27.f,38.f}){color(.26f,.39f,.40f);box(x,4.08f,z,.10f,7.55f,.10f);}
+        for(float x:{-61.5f,-54.9f,-48.3f})for(float z:{16.f,27.f,38.f}){color(.26f,.39f,.40f);box(x,4.08f,x==-61.5f&&z==38?35.9f:z,.10f,7.55f,.10f);}
     }
 private:
     static void markings(float y,int floor){

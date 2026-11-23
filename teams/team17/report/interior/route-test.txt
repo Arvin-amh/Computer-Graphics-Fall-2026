@@ -280,6 +280,38 @@ int main(){
  // and along the loading aisle. Test buildings, fences, parked trucks and gate
  // furniture, rather than merely checking whether a pedestrian fits the gap.
  auto rect=[](float x,float z,float w,float d){return std::vector<glm::vec2>{{x-w/2,z-d/2},{x+w/2,z-d/2},{x+w/2,z+d/2},{x-w/2,z+d/2}};};
+ // Sweep a real car-sized envelope through the P1-to-P2 junction and both
+ // upper turns, including the visible columns, ramp handrails and floor support.
+ std::vector<glm::vec4> garagePoses;
+ auto garagePose=[&](float x,float z,float yaw,float y){garagePoses.push_back({x,z,yaw,y});};
+ for(int k=0;k<=90;++k){float a=team17::kPi*k/180;garagePose(-65.2f-3.5f*std::cos(a),30.8f+3.5f*std::sin(a),a,3.5f);}
+ for(int k=1;k<=42;++k)garagePose(-65.2f+k*.1f,34.3f,team17::kPi/2,3.5f);
+ for(int k=1;k<=90;++k){float a=team17::kPi*k/180,x=-61+3.4f*std::sin(a),z=30.9f+3.4f*std::cos(a);
+  garagePose(x,z,team17::kPi/2+a,team17::ParkingGarage::rampHeight(z,3.5f));}
+ for(int k=1;k<=174;++k){float z=30.9f-k*.1f;garagePose(-57.6f,z,team17::kPi,team17::ParkingGarage::rampHeight(z,3.5f));}
+ for(int k=1;k<=90;++k){float a=team17::kPi*k/180,x=-62.1f+4.5f*std::cos(a),z=13.5f-4.5f*std::sin(a);
+  garagePose(x,z,team17::kPi+a,team17::ParkingGarage::rampHeight(z,3.5f));}
+ for(int k=1;k<=31;++k)garagePose(-62.1f-k*.1f,9,team17::kPi*1.5f,6.7f);
+ for(int k=1;k<=90;++k){float a=team17::kPi*k/180;garagePose(-65.2f-3.5f*std::sin(a),12.5f-3.5f*std::cos(a),team17::kPi*1.5f+a,6.7f);}
+ for(int k=1;k<=155;++k)garagePose(-68.7f,12.5f+k*.1f,0,6.7f);
+ for(auto pose:garagePoses){std::vector<glm::vec2> body;
+  for(auto q:rect(0,0,1.9f,4.1f))body.push_back({pose.x+std::cos(pose.z)*q.x+std::sin(pose.z)*q.y,pose.y-std::sin(pose.z)*q.x+std::cos(pose.z)*q.y});
+  for(auto b:team17::ParkingGarage::collisionLayout()){
+   if(b.b.y<=pose.w+.45f||b.a.y>=pose.w+1.5f||b.b.y-b.a.y<=.45f)continue;
+   if(!separated(body,rect((b.a.x+b.b.x)/2,(b.a.z+b.b.z)/2,b.b.x-b.a.x,b.b.z-b.a.z),.15f))
+    throw std::runtime_error("P2 car route hits wall/parked car at "+std::to_string(pose.x)+","+std::to_string(pose.y));
+  }
+  for(float base:{3.5f,6.7f})if(std::abs(base-pose.w)<1.5f)for(auto q:team17::ParkingGarage::columnCenters())
+   if(!separated(body,rect(q.x,q.y,.4f,.4f),.15f))throw std::runtime_error("P2 car route hits column "+std::to_string(q.x)+","+std::to_string(q.y)+" at "+std::to_string(pose.x)+","+std::to_string(pose.y));
+  for(float x:{-61.45f,-60.25f,-54.95f})if(!separated(body,rect(x,22.5f,.06f,21),.15f))throw std::runtime_error("P2 car route hits a ramp handrail");
+  for(auto q:body){bool supported=false;
+   for(auto b:team17::ParkingGarage::collisionLayout())if(b.b.y-b.a.y<=.45f&&q.x>=b.a.x-.01f&&q.x<=b.b.x+.01f&&q.y>=b.a.z-.01f&&q.y<=b.b.z+.01f&&std::abs(b.b.y-pose.w)<.9f)supported=true;
+   if(!supported)throw std::runtime_error("P2 car corner has no supporting floor at "+std::to_string(q.x)+","+std::to_string(q.y));
+  }
+ }
+ ++count;std::cout<<"PASS P1-to-P2 vehicle route and return clear walls, cars, columns and handrails (1.9 x 4.1 m car, 15 cm margin)\n";
+ ++count;std::cout<<"PASS all vehicle corners remain on ramp/landing/deck through the P2 route\n";
+ blocked({-58.2f,3.5f,34.5f},-58.2f,38,"P2 lower turning platform has a physical front guard");
  std::vector<std::vector<glm::vec2>> freightObstacles;
  for(auto b:team17::TerminalInterior::collisionLayout())if(b.maximum.y>.45f&&b.minimum.y<2.8f)
   freightObstacles.push_back(rect((b.minimum.x+b.maximum.x)/2,(b.minimum.z+b.maximum.z)/2,b.maximum.x-b.minimum.x,b.maximum.z-b.minimum.z));
