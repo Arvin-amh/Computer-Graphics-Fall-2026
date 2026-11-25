@@ -200,4 +200,25 @@ B = Ry(30°) T(-32,15,30) Rx(-20°) S(.8,.5,1)
 [مخزن استاد](https://github.com/MajidNami/Computer-Graphics-Fall-2026) و
 [شیت موضوع‌ها](https://docs.google.com/spreadsheets/d/1VPj9iHCsIGJJCb3r5ANyzm6XXuF6x4rLpHlKEtWl-TY/edit).
 هندسهٔ اختصاصی با کد ساخته شده؛ مدل آماده یا تصویر اینترنتی استفاده نشده است.
-فورک، دعوت همکار، push و PR رسمی از این محیط ارسال نشده‌اند.
+## مخزن مشترک و همکاری
+
+نسخهٔ تیم در [فورک Arvin-amh](https://github.com/Arvin-amh/Computer-Graphics-Fall-2026/tree/team17/teams/team17)
+روی شاخهٔ `team17` منتشر شده است. تاریخچهٔ کامیت‌های قبلی با تاریخ واقعی حفظ شده است.
+دعوت همکاری برای `PouryaFahimi` با دسترسی نوشتن ارسال شده؛ پوریا باید
+[دعوت مخزن](https://github.com/Arvin-amh/Computer-Graphics-Fall-2026/invitations) را با حساب خودش بپذیرد.
+PR رسمی برای مخزن درس هنوز ارسال نشده است.
+
+برای دریافت پروژه روی سیستم دیگر:
+
+```bash
+git clone --branch team17 https://github.com/Arvin-amh/Computer-Graphics-Fall-2026.git
+cd Computer-Graphics-Fall-2026
+python3 tools/citylab.py run team17
+```
+
+پیش‌نیازهای ساخت برای هر سیستم در [راهنمای شروع درس](../../README.md) آمده‌اند.
+در ویندوز از `py tools\citylab.py run team17` استفاده کنید.
+قبل از شروع تغییرات، روی شاخهٔ `team17` دستور `git pull --ff-only` را اجرا کنید.
+هر تغییر را با عنوانی مشخص commit و سپس با `git push` در همین فورک منتشر کنید؛
+روی یک فایل هم‌زمان کار نکنید و پیش از push تغییرات عضو دیگر را دریافت کنید.
+شاخهٔ `main` برای همگام‌سازی با درس نگه داشته می‌شود.
