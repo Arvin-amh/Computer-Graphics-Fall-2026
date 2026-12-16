@@ -13,13 +13,21 @@ public:
     static glm::vec3 door(int i){return center(i)+glm::vec3{kDoorX,kFloor,kDoorZ};}
     static glm::vec3 turn(int i){return center(i)+glm::vec3{-3.1f,kFloor,kDoorZ};}
     static void draw(bool boarding=true){
+        drawExterior(boarding);if(boarding)drawInterior();drawGlazing(boarding);
+    }
+    // Opaque outside of the aircraft (with the open door leaf when boarding).
+    static void drawExterior(bool boarding=true){
         fuselage(boarding);windows(boarding);wingsAndTail();
         for(int side:{-1,1}){
             MatrixScope m;glTranslatef(side*3.2f,-.65f,0);engine();
         }
         landingGear();
-        if(boarding){entrance();cabin();cockpit();}glazing(boarding);
+        if(boarding)entrance();
     }
+    // Cabin and flight deck: only visible from the boarding bridge or inside.
+    static void drawInterior(){cabin();cockpit();}
+    // Transparent cockpit and cabin glazing, drawn after everything behind it.
+    static void drawGlazing(bool boarding=true){glazing(boarding);}
 private:
     static constexpr std::array<glm::vec2,14> profile{{{-10.8f,.025f},{-9.5f,.32f},{-7,.65f},{-4,.95f},{0,1},{4,1},{5,1},{6.8f,1},{7.6f,.8933333f},{8,.84f},{9.2f,.60f},{9.8f,.34f},{10.1f,.18f},{10.2f,.025f}}};
     static constexpr std::array<float,14> angles{{0,.45f,.90f,1.4f,2.0f,2.35f,2.75f,3.14f,3.55f,4.0f,4.7f,5.3f,5.8f,2*kPi}};
@@ -60,7 +68,9 @@ private:
             for(float z:{-7.0f,-4.0f,0.0f,4.0f})for(float y:{.08f,.24f}){
                 float r=radius(z);float x=side*(1.35f*r*std::sqrt(1-y*y/(1.55f*1.55f*r*r))+.013f);
                 glNormal3f(side,0,0);glVertex3f(x,y,z);
-            }glEnd();}
+            }
+            glEnd();
+        }
     }
     static void windows(bool detailed){
         if(detailed)return;

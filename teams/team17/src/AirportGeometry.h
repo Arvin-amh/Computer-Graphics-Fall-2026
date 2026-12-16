@@ -2,6 +2,9 @@
 #include <citylab/CityLab.h>
 #include <cmath>
 #include <vector>
+#include <initializer_list>
+#include <glm/gtc/type_ptr.hpp>
+#include <glm/gtc/matrix_inverse.hpp>
 
 namespace team17 {
 using namespace citylab;
@@ -12,8 +15,49 @@ struct MatrixScope {
     ~MatrixScope() { glPopMatrix(); }
 };
 inline void color(float r,float g,float b) { glColor3f(r,g,b); }
+// Hidden-face removal while the static display lists are compiled.
+// A box whose bottom lies on the ground or exactly on a floor slab has a bottom
+// face that is coplanar with the floor: it can never be seen and only z-fights.
+// Walls marked by drawParts() also lose their top face, which is buried in the
+// slab above. Nothing visible changes; the vertex count drops by 1/6 per box.
+struct FaceCull {
+    static inline bool active=false;   // true only while init() compiles a list
+    static inline bool skipTop=false;  // set by the caller for buried wall tops
+    static inline glm::mat4 inverseBase{1.0f};
+    static void begin(){GLfloat m[16];glGetFloatv(GL_MODELVIEW_MATRIX,m);inverseBase=glm::inverse(glm::make_mat4(m));active=true;}
+    static void end(){active=false;skipTop=false;}
+    // Floor tops of the plot: terminal and CIP storeys (0.3 + 4 n) and the garage decks.
+    static bool onFloor(float y){
+        if(y<.07f)return true;
+        for(float level:{.3f,4.3f,8.3f,12.3f,16.3f,20.3f,3.5f,6.7f})if(std::abs(y-level)<.004f)return true;
+        return false;
+    }
+};
+// Six (or fewer) faces of an axis-aligned box centred on the origin, same
+// winding, normals and texture coordinates as citylab::shapes::box.
+inline void boxFaces(float w,float h,float d,bool bottom=true,bool top=true) {
+    const float x=w*.5f,y=h*.5f,z=d*.5f;
+    auto quad=[](float nx,float ny,float nz,std::initializer_list<glm::vec3> c){
+        glNormal3f(nx,ny,nz);const float uv[4][2]={{0,0},{1,0},{1,1},{0,1}};int k=0;
+        for(const auto& p:c){glTexCoord2f(uv[k][0],uv[k][1]);glVertex3f(p.x,p.y,p.z);++k;}};
+    glBegin(GL_QUADS);
+    quad(0,0,1,{{-x,-y,z},{x,-y,z},{x,y,z},{-x,y,z}});
+    quad(0,0,-1,{{x,-y,-z},{-x,-y,-z},{-x,y,-z},{x,y,-z}});
+    quad(1,0,0,{{x,-y,z},{x,-y,-z},{x,y,-z},{x,y,z}});
+    quad(-1,0,0,{{-x,-y,-z},{-x,-y,z},{-x,y,z},{-x,y,-z}});
+    if(top)quad(0,1,0,{{-x,y,z},{x,y,z},{x,y,-z},{-x,y,-z}});
+    if(bottom)quad(0,-1,0,{{-x,-y,-z},{x,-y,-z},{x,-y,z},{-x,-y,z}});
+    glEnd();
+}
 inline void box(float x,float y,float z,float w,float h,float d) {
-    MatrixScope m; glTranslatef(x,y,z); glScalef(w,h,d); shapes::box(1,1,1);
+    if(!FaceCull::active){MatrixScope m; glTranslatef(x,y,z); glScalef(w,h,d); shapes::box(1,1,1); return;}
+    GLfloat raw[16];glGetFloatv(GL_MODELVIEW_MATRIX,raw);
+    const glm::mat4 local=FaceCull::inverseBase*glm::make_mat4(raw);
+    const glm::vec4 up=local*glm::vec4(0,1,0,0);
+    const glm::vec4 bottom=local*glm::vec4(x,y-h*.5f,z,1);
+    const bool upright=up.y>0 && std::abs(up.x)<1e-3f*up.y && std::abs(up.z)<1e-3f*up.y;
+    MatrixScope m; glTranslatef(x,y,z);
+    boxFaces(w,h,d,!(upright&&FaceCull::onFloor(bottom.y)),!(upright&&FaceCull::skipTop));
 }
 // Convex caps preserve the same cylinder silhouette without redundant fan triangles.
 inline void closedCylinder(float radius,float height,int n=8) {
@@ -105,10 +149,12 @@ inline void bollard() {
     color(.93f,.70f,.24f);box(0,.56f,0,.25f,.08f,.25f);
     color(.70f,.76f,.76f);box(0,.04f,0,.40f,.08f,.40f);
 }
+// Edge light: base plate, short housing and lens. Three parts, 76 vertices
+// (Phase 1 used an 8-sided cylinder that cost twice as much for a 16 cm object).
 inline void runwayLamp() {
-    color(.30f,.36f,.39f);closedCylinder(.22f,.16f,8);
-    color(.97f,.77f,.22f);box(0,.23f,0,.28f,.14f,.28f);
-    color(.12f,.20f,.22f);box(0,.08f,0,.55f,.08f,.50f);
+    // Two blocks: a flush base and the amber lens unit standing on it.
+    color(.12f,.20f,.22f);box(0,.04f,0,.55f,.08f,.50f);
+    color(.97f,.77f,.22f);box(0,.17f,0,.30f,.18f,.30f);
 }
 inline void bench() {
     color(.45f,.27f,.14f);box(0,.49f,0,1.8f,.12f,.55f);box(0,.95f,-.26f,1.8f,.60f,.10f);
@@ -116,7 +162,11 @@ inline void bench() {
 }
 // Optional recursive hierarchy: depth 3, 15 branches and 8 low-poly leaf clusters.
 inline void treeBranch(int depth,float length) {
-    color(.35f,.23f,.15f);closedCylinder(.07f*length,length,6);
+    // Open branch tubes: every end is hidden inside a joint or a leaf ball.
+    color(.35f,.23f,.15f);glBegin(GL_QUAD_STRIP);
+    for(int i=0;i<=6;++i){float a=2*kPi*i/6,r=.07f*length;glNormal3f(std::cos(a),0,-std::sin(a));
+        glVertex3f(r*std::cos(a),length,-r*std::sin(a));glVertex3f(r*std::cos(a),0,-r*std::sin(a));}
+    glEnd();
     if(depth==0) {MatrixScope m;glTranslatef(0,length,0);color(.22f,.43f,.31f);shapes::sphere(.65f*length,6,4);return;}
     for(int sign:{-1,1}) {MatrixScope m;glTranslatef(0,length,0);glRotatef(sign*29.0f,0,0,1);treeBranch(depth-1,length*.65f);}
 }

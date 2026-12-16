@@ -1,10 +1,12 @@
-// Team 17: AP Regional Airport. Phase 1: every object is static.
+// Team 17: AP Regional Airport. Phase 1: the static airport, compiled into
+// display lists in init(); update() only records where the viewer is.
 #include "AirportServices.h"
 #include "TerminalInterior.h"
 #include "AirportOperations.h"
 #include "RunwayAccess.h"
 #include <array>
 #include <fstream>
+#include <algorithm>
 namespace team17 {
 
 constexpr bool kUseDisplayList=true;
@@ -21,13 +23,17 @@ public:
         int view=0; std::ifstream(ctx.assetPath("assets/report-view.txt")) >> view;
         marker_=view==1; reversed_=view==2; direct_=view==4;
         parentYaw_=view==3?12.0f:kTerminalYaw;
-        if(list_) glDeleteLists(list_,1);
-        list_=glGenLists(1); glNewList(list_,GL_COMPILE); drawAirport(); glEndList();
+        groundTexture(ctx);
+        compileLists();
         ctx.log("Team 17 Airport: static Phase 1: three-level public/service garage, secure airside gates, wider taxiway and six-level CIP");
+    }
+    void update(const Frame& frame) override {
+        view_=ViewState::from(frame.cameraPosition);
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
-        if(kUseDisplayList && !direct_ && !reversed_ && cutaway_==0) glCallList(list_); else drawAirport();
+        drawStatic(kUseDisplayList && !direct_);
+        mathExhibit();
         if(marker_) {
             MatrixScope m;glTranslatef(-28.6832f*sx_,13.63192f,23.7448f*sz_);
             glDisable(GL_LIGHTING);color(1,.12f,.30f);shapes::sphere(.20f,12,8);glEnable(GL_LIGHTING);
@@ -41,8 +47,30 @@ public:
     }
     void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;}
 private:
+    // Where the viewer is. Computed in update(), only read in draw().
+    struct ViewState {
+        int terminalLevel=-1,cipFloor=-1;  // storey the eye is on, -1 = outside
+        std::array<bool,3> nearCabin{};    // eye close enough to look into an aircraft
+        bool eastHalf=false;               // eye nearer the CIP than the main terminal
+        static ViewState from(glm::vec3 eye){
+            ViewState v;
+            v.eastHalf=eye.x>37.5f;
+            auto storey=[&](float y,int top){return std::clamp(int(std::floor((y-.3f)/4)),0,top);};
+            // Footprints padded by 1.5 m so the interior appears before the viewer reaches the door.
+            if(eye.x>-41.5f&&eye.x<36.5f&&eye.z>12.5f&&eye.z<35.5f&&eye.y<12.4f)v.terminalLevel=storey(eye.y,2);
+            if(eye.x>38.5f&&eye.x<69.5f&&eye.z>18.5f&&eye.z<35.5f&&eye.y<24.4f)v.cipFloor=storey(eye.y,TerminalInterior::kCipFloors-1);
+            for(int i=0;i<3;++i)v.nearCabin[i]=glm::length(eye-Airliner::center(i))<14.0f;
+            return v;
+        }
+    };
+    struct Lists {
+        GLuint site=0,garage=0,aircraft=0,cabin=0,glazing=0;
+        std::array<GLuint,4> terminal{},cip{};
+        std::array<GLuint,3> terminalFurniture{};
+        std::array<GLuint,TerminalInterior::kCipFloors> cipFurniture{};
+    };
     TerminalInterior interior_;AirportOperations operations_;int cutaway_=0;
-    PlotInfo plot_;float sx_=1,sz_=1;GLuint list_=0;
+    PlotInfo plot_;float sx_=1,sz_=1;Lists lists_;ViewState view_;GLuint ground_=0;int cellsX_=16,cellsZ_=10;
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
     template<typename F> void place(Placement p,F fn) const {
@@ -51,11 +79,10 @@ private:
     void tower() const {operations_.tower();}
     void hangar() const {operations_.hangar();}
     void cargo() const {operations_.cargo();}
-    void aircraft() const { Airliner::draw(); }
     void sculpture() const {
         color(.40f,.48f,.46f);box(0,.35f,0,5,.7f,5);
         color(.92f,.67f,.22f);box(0,2.7f,0,.55f,4.7f,.55f);
-        {MatrixScope m;glTranslatef(0,5.2f,0);glRotatef(-14,1,0,0);glScalef(.4f,.4f,.4f);Airliner::draw(false);}
+        {MatrixScope m;glTranslatef(0,5.2f,0);glRotatef(-14,1,0,0);glScalef(.4f,.4f,.4f);Airliner::drawExterior(false);}
     }
     void barrier() const {
         color(.20f,.35f,.37f);box(0,.7f,0,.5f,1.4f,.5f);
@@ -119,15 +146,82 @@ private:
         place(at(68,37),[]{sign("CARGO",0,3.8f,0,.18f);});
     }
 
-    void drawAirport() const {
-        // Ground cells follow the actual plot dimensions; no empty large rectangle.
-        const int nx=static_cast<int>(std::ceil(plot_.width/10));
-        const int nz=static_cast<int>(std::ceil(plot_.depth/10));
-        const float tw=plot_.width/nx,td=plot_.depth/nz;
-        for(int i=0;i<nx;++i) for(int j=0;j<nz;++j) {
-            const bool alt=(i+j)%2; color(alt?.39f:.42f,alt?.49f:.51f,alt?.38f:.40f);
-            float x=-plot_.width/2+i*tw,z=-plot_.depth/2+j*td;
-            glNormal3f(0,1,0);glBegin(GL_QUADS);glVertex3f(x,-.01f,z);glVertex3f(x,-.01f,z+td);glVertex3f(x+tw,-.01f,z+td);glVertex3f(x+tw,-.01f,z);glEnd();
+
+    void groundTexture(Context& ctx){
+        cellsX_=std::clamp(static_cast<int>(std::ceil(plot_.width/10)),1,16);
+        cellsZ_=std::clamp(static_cast<int>(std::ceil(plot_.depth/10)),1,16);
+        std::vector<unsigned char> rgba(16*16*4);
+        for(int j=0;j<16;++j)for(int i=0;i<16;++i){
+            const bool alt=(i+j)%2;const float c[3]={alt?.39f:.42f,alt?.49f:.51f,alt?.38f:.40f};
+            for(int k=0;k<3;++k)rgba[(j*16+i)*4+k]=static_cast<unsigned char>(c[k]*255+.5f);
+            rgba[(j*16+i)*4+3]=255;
+        }
+        TextureOptions t;t.nearest=true;t.mipmaps=false;t.repeat=false;
+        ground_=ctx.createTexture(16,16,rgba.data(),t);
+    }
+    template<typename F> void compile(GLuint& id,F fn) {
+        if(!id)id=glGenLists(1);
+        glNewList(id,GL_COMPILE);FaceCull::begin();fn();FaceCull::end();glEndList();
+    }
+    void compileLists() {
+        compile(lists_.site,[&]{drawSite();});
+        compile(lists_.garage,[&]{interior_.drawGarage();});
+        compile(lists_.aircraft,[]{Airliner::drawExterior();});
+        compile(lists_.cabin,[]{Airliner::drawInterior();});
+        compile(lists_.glazing,[]{Airliner::drawGlazing();});
+        for(int cut=0;cut<4;++cut){
+            compile(lists_.terminal[cut],[&]{interior_.drawMainShell(cut);});
+            compile(lists_.cip[cut],[&]{interior_.drawCipShell(cut);});
+        }
+        for(int l=0;l<3;++l)compile(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});
+        for(int f=0;f<TerminalInterior::kCipFloors;++f)compile(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});
+    }
+    // Static airport. With lists=false the same geometry is sent in immediate mode (key L).
+    void drawStatic(bool lists) const {
+        auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
+        // Inside the terminal the garage and (except on the bridge level 1) the
+        // CIP building are hidden behind the end walls; skipping them keeps the
+        // frame under the vertex budget while the storey furniture is shown.
+        const bool inTerminal=view_.terminalLevel>=0;
+        call(lists_.site,[&]{drawSite();});
+        if(!inTerminal)call(lists_.garage,[&]{interior_.drawGarage();});
+        for(int i=0;i<3;++i){
+            const glm::vec3 c=Airliner::center(i);
+            place({c.x*sx_,c.y,Airliner::kStandZ*sz_,0},[&]{
+                call(lists_.aircraft,[]{Airliner::drawExterior();});
+                if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
+                call(lists_.glazing,[]{Airliner::drawGlazing();});
+            });
+        }
+        // Visibility culling: a storey's furniture is drawn only for the storey the
+        // viewer stands on, or for the top storey that a cutaway (R) opens to the sky.
+        // A cutaway opens the roof of both buildings, but only the building
+        // nearer the viewer shows its furniture (the far one is small on screen).
+        auto storeys=[&](int inside,int top,auto drawOne,bool near){
+            if(cutaway_>0&&near)drawOne(top);
+            if(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top)drawOne(inside);
+        };
+        place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);
+            call(lists_.terminal[cutaway_],[&]{interior_.drawMainShell(cutaway_);});
+            storeys(view_.terminalLevel,TerminalInterior::topLevel(cutaway_),[&](int l){
+                call(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});},!view_.eastHalf);
+        });
+        if(!inTerminal||view_.terminalLevel==1)call(lists_.cip[cutaway_],[&]{interior_.drawCipShell(cutaway_);});
+        storeys(view_.cipFloor,TerminalInterior::topLevel(cutaway_,1),[&](int f){
+            call(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});},view_.eastHalf);
+        place(at(-4.8f,47.1f),[&]{barrier();});
+    }
+    void drawSite() const {
+        // Ground cells follow the actual plot dimensions: one quad, one texel per
+        // 10 m cell (nearest filtering keeps the cells crisp, 6 vertices not 960).
+        {
+            glPushAttrib(GL_ENABLE_BIT|GL_TEXTURE_BIT|GL_CURRENT_BIT);
+            glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,ground_);color(1,1,1);
+            const float x=plot_.width/2,z=plot_.depth/2,u=cellsX_/16.0f,v=cellsZ_/16.0f;
+            glNormal3f(0,1,0);glBegin(GL_QUADS);
+            glTexCoord2f(0,0);glVertex3f(-x,-.01f,-z);glTexCoord2f(0,v);glVertex3f(-x,-.01f,z);
+            glTexCoord2f(u,v);glVertex3f(x,-.01f,z);glTexCoord2f(u,0);glVertex3f(x,-.01f,-z);
+            glEnd();glPopAttrib();
         }
         // Airside: runway behind all buildings, with threshold bars and edge lights.
         color(.17f,.23f,.26f);box(0,.025f,RunwayAccess::kRunwayCenter*sz_,plot_.width-10,.05f,RunwayAccess::kRunwayWidth*sz_);
@@ -147,7 +241,6 @@ private:
             color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-6*sz_,.12f,21);
             paint(x*sx_,(.08f)+.0125f,4.5f*sz_,18,.12f);
             color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-5*sz_,.10f,23);
-            place({x*sx_,Airliner::center(i).y,Airliner::kStandZ*sz_,0},[&]{aircraft();});
             // Dedicated tug with two linked baggage carts beside each aircraft.
             place(at(x+9.5f,-3),[]{serviceTruck(0);});
             for(int cart=0;cart<2;++cart)place(at(x+9.5f,-7-cart*3),[]{baggageCart();});
@@ -163,24 +256,18 @@ private:
         place(at(39,-14,90),[]{serviceTruck(2);});
         place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
-        // Expanded terminal and six-storey CIP occupy the former hotel footprint.
-        place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);interior_.drawMain(cutaway_);});
-        interior_.drawCip(cutaway_);
         // Side route connects the hangar without cutting through parking stalls.
         box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
         box(-53*sx_,.045f,0,21,.09f,3);
         box(-53*sx_,.045f,-3*sz_,4,.09f,6);
         box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
-        interior_.drawGarage();
         {MatrixScope m;glScalef(sx_,1,sz_);interior_.drawForecourt();}
         color(.46f,.51f,.49f);box(-66,.05f,6,10,.1f,9);
         interior_.drawSecurity();interior_.drawTaxi();
-        place(at(-4.8f,47.1f),[&]{barrier();});
         place(at(-30,47.2f),[&]{MatrixScope m;glScalef(.5f,.85f,.5f);glRotatef(90,0,1,0);sculpture();});
         // Original mathematical demonstration remains reproducible on terminal roof.
         color(.24f,.34f,.36f);box(-32*sx_,13.6f,30*sz_,.25f,2.8f,.25f);
-        mathExhibit();
         cargoAccessRoad();
     }
 };

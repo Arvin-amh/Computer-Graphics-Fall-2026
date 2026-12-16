@@ -8,9 +8,10 @@ public:
         glPushAttrib(GL_LIGHTING_BIT|GL_CURRENT_BIT);const GLfloat glow[]={.20f,.18f,.12f,1};glMaterialfv(GL_FRONT_AND_BACK,GL_EMISSION,glow);
         color(.85f,.80f,.67f);for(int f=0;f<=last;++f)for(float x:{51.0f,62.0f})for(float z:{26.0f,30.0f}){
             float y=4.0f+4*f;face({{x-1.7f,y,z-.06f},{x+1.7f,y,z-.06f},{x+1.7f,y,z+.06f},{x-1.7f,y,z+.06f}});
-        }glPopAttrib();
+        }
+        glPopAttrib();
     }
-    static void ground(const InteriorProps& p,int last=5){
+    static void ground(const InteriorProps& p){
         rug(54,.313f,31.8f,4.3f,3.8f);
         at(48.4f,.3f,30.5f,[&]{glRotatef(90,0,1,0);desk(p,"","",2.6f);});
         color(.42f,.31f,.21f);box(47.25f,1.95f,30.5f,.1f,3.2f,5.5f);
@@ -39,6 +40,9 @@ public:
         p.signAt("CIP LOUNGE","RECEPTION / CAFE / PRIVATE SEATING",54,3.28f,33.15f,9,180);
         p.signAt("UPPER FLOORS","BUSINESS / PRIVATE SUITES",44,3.15f,27,5.5f);
         glassCase(56.8f,1.36f,22.3f,2.3f,.55f,.75f);
+    }
+    // Outside of the CIP: facade bands, entrance frame, canopy, sign and planters.
+    static void frontage(const InteriorProps& p,int last=5){
         // A cantilevered entrance canopy and a restrained facade band system.
         color(.36f,.44f,.42f);for(int f=1;f<=last+1;++f)box(54,.12f+4*f,34.13f,28,.12f,.18f);
         color(.64f,.51f,.32f);for(float x:{51.7f,56.3f})box(x,1.75f,34.17f,.10f,2.9f,.12f);

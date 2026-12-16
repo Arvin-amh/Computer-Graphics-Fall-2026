@@ -60,23 +60,42 @@ public:
         GLfloat positions[4][4]={{-15,3.7f,28,1},{0,7.6f,23,1},{0,11.7f,26,1},{54,10.9f,27,1}};
         if(eye.x>=40)positions[3][1]=3.7f+4*std::clamp(int((eye.y-.3f)/4),0,kCipFloors-1);
         for(int i=0;i<4;++i){auto id=GL_LIGHT1+i;glEnable(id);glLightfv(id,GL_POSITION,positions[i]);glLightfv(id,GL_DIFFUSE,diff);glLightfv(id,GL_AMBIENT,ambient);glLightf(id,GL_LINEAR_ATTENUATION,.045f);glLightf(id,GL_QUADRATIC_ATTENUATION,.012f);}}
-    void drawMain(int cut)const{
-        drawParts(0,cut);
-        ground();if(cut<3)departures();if(cut<2)foodCourt();
+    // Highest storey still drawn in a cutaway mode (R): terminal 0..2, CIP 0..5.
+    static int topLevel(int cut,int group=0){return visibleLevel(cut,group);}
+    // Shell = structure seen from outside: slabs, walls, stairs, glazing, signs.
+    void drawMainShell(int cut)const{
+        drawParts(0,cut,-1);
         for(auto s:flights())if(s.group==0&&(cut<3||s.lower==0))stairRails(s);
-        ceilingStrips(cut);MainTerminalDecor::accents(props_,visibleLevel(cut));exteriorSigns();bagGlass();exchangeGlass();if(cut<3)shopGlass();windows(0,cut);
+        ceilingStrips(cut);MainTerminalDecor::accents(props_,visibleLevel(cut));exteriorSigns();windows(0,cut);
+    }
+    // Furniture of one storey. A storey is hidden by the slabs above and below,
+    // so the zone draws only the storey the viewer stands on (visibility culling).
+    void drawMainFurniture(int level)const{
+        drawParts(0,1,level);
+        if(level==0){ground();bagGlass();exchangeGlass();}
+        else if(level==1){departures();shopGlass();}
+        else foodCourt();
+    }
+    void drawMain(int cut)const{
+        drawMainShell(cut);for(int level=0;level<=visibleLevel(cut);++level)drawMainFurniture(level);
     }
     void drawGarage()const{ParkingGarage::draw(props_);security_.garageScreens();}
     void drawSecurity()const{security_.draw(props_);}
     void drawTaxi()const{TaxiRank::draw(props_);}
     void drawForecourt()const{forecourt_.draw(props_);}
-    void drawCip(int cut)const{
-        drawParts(1,cut);CipDecor::ground(props_,visibleLevel(cut,1));if(cut<3)cipBusiness();if(cut<2)for(int f=2;f<kCipFloors;++f)CipDecor::suites(props_,f);
+    void drawCipShell(int cut)const{
+        drawParts(1,cut,-1);CipDecor::frontage(props_,visibleLevel(cut,1));
         for(auto s:flights())if(s.group==1&&(cut<2||s.lower<visibleLevel(cut,1)))stairRails(s);
         CipDecor::ceiling(visibleLevel(cut,1));cipStairGlass(cut);windows(1,cut);
         if(cut==0){label("AP CIP / PRIVATE LOUNGE","RECEPTION / BUSINESS / SUITES",54,24.9f,34.8f,10);
             color(.25f,.39f,.39f);for(float x:{50.f,58.f})box(x,24.9f,34.7f,.08f,.50f,.08f);}
-
+    }
+    void drawCipFurniture(int floor)const{
+        drawParts(1,1,floor);
+        if(floor==0)CipDecor::ground(props_);else if(floor==1)cipBusiness();else CipDecor::suites(props_,floor);
+    }
+    void drawCip(int cut)const{
+        drawCipShell(cut);for(int f=0;f<=visibleLevel(cut,1);++f)drawCipFurniture(f);
     }
     static glm::vec3 bridgeStart(int i){return {-25.0f+i*25,4.3f,7};}
     static glm::vec3 bridgeEnd(int i){return Airliner::turn(i);}
@@ -291,7 +310,9 @@ private:
             wallH(20,40,68,y,4.0f,{});
             wallV(40,20,34,y,4.0f,level==1?std::vector<glm::vec3>{{29.5f,3.2f,2.8f}}:std::vector<glm::vec3>{});wallV(68,20,34,y,4.0f,{});
         }
-        level=kCipFloors;add(54,24.45f,27,30,.3f,16,{.12f,.31f,.34f},false);add(54,24.68f,27,30,.14f,16,{.88f,.65f,.26f},false);
+        level=kCipFloors;add(54,24.45f,27,30,.3f,16,{.12f,.31f,.34f},false);
+        // Gold parapet rim around the CIP roof (Phase 1 covered the whole roof in gold).
+        for(int s:{-1,1}){add(54,24.75f,27+s*7.85f,30,.3f,.3f,{.88f,.65f,.26f},false);add(54+s*14.85f,24.75f,27,.3f,.3f,15.4f,{.88f,.65f,.26f},false);}
         level=0;add(54,3.5f,36,10,.2f,4,rail,false);
         // Ground washroom is private; its door opens towards the cafe aisle.
         level=0;wallV(63,20.2f,25,.3f,2.8f,{});wallH(25,63,67.8f,.3f,2.8f,{{65.4f,1.3f,2.5f}});
@@ -323,8 +344,22 @@ private:
         group=2;level=1;add(37.5f,4.18f,29.5f,5.4f,.24f,3.2f,{.49f,.61f,.62f});
         return v;
     }
-    static void drawParts(int group,int cut){for(const auto& p:parts()){
+    // Structure seen from outside: slabs, perimeter walls, roof, bands, canopy, bridges.
+    // Everything else (partitions, counters, stairs, belts) belongs to one storey.
+    static bool isShellPart(const Part& p){
+        auto near=[](float a,float b){return std::abs(a-b)<.02f;};
+        if(p.group==2||p.level==(p.group==1?kCipFloors:3))return true;
+        if(p.size.y==.24f&&p.tint==glm::vec3(.47f,.46f,.40f))return true;           // floor slab
+        if(p.p.z>34.05f||p.p.z<13.95f)return true;                                  // outside the hall
+        const bool thinZ=p.size.z<=.21f,thinX=p.size.x<=.21f;
+        if(p.group==0)return (thinZ&&(near(p.p.z,34)||near(p.p.z,14)))||(thinX&&(near(p.p.x,-40)||near(p.p.x,35)));
+        return (thinZ&&(near(p.p.z,34)||near(p.p.z,20)))||(thinX&&(near(p.p.x,40)||near(p.p.x,68)));
+    }
+    // storey = -2: every part (Phase 1 behaviour); -1: shell only; n >= 0: inside parts of storey n.
+    static void drawParts(int group,int cut,int storey=-2){for(const auto& p:parts()){
         if(p.group!=group)continue;
+        if(storey==-1&&!isShellPart(p))continue;
+        if(storey>=0&&(isShellPart(p)||p.level!=storey))continue;
         if(p.group==1&&p.size.y==24&&p.size.x==.08f)continue;
         if(cut>1&&p.tint.x==.58f&&p.size.y==.2f&&p.level>=visibleLevel(cut,group))continue;
         if(p.level==(group==1?kCipFloors:3)){if(cut)continue;}else if(p.level>visibleLevel(cut,group))continue;
@@ -333,7 +368,11 @@ private:
         if(p.group==0&&p.level==1&&p.p.z==22&&p.size.y==3.0f){
             color(.42f,.31f,.21f);box(p.p.x,4.75f,p.p.z,p.size.x,.90f,p.size.z);
             color(.25f,.39f,.39f);box(p.p.x,7.2f,p.p.z,p.size.x,.20f,p.size.z);
-        }else if(outer)facadeWall(p);else box(p.p.x,p.p.y,p.p.z,p.size.x,p.size.y,p.size.z);
+        }else if(outer)facadeWall(p);else{
+            // A full-height partition ends inside or just under the slab above: its top is never seen.
+            FaceCull::skipTop=cut==0&&p.group<2&&p.size.y>=2.5f&&std::min(p.size.x,p.size.z)<=.25f;
+            box(p.p.x,p.p.y,p.p.z,p.size.x,p.size.y,p.size.z);FaceCull::skipTop=false;
+        }
         if(p.group==0&&p.tint.x==.47f&&p.size.y==.24f&&p.level>0){
             color(.80f,.79f,.71f);face({{p.p.x-p.size.x/2,p.p.y-.123f,p.p.z-p.size.z/2},{p.p.x+p.size.x/2,p.p.y-.123f,p.p.z-p.size.z/2},{p.p.x+p.size.x/2,p.p.y-.123f,p.p.z+p.size.z/2},{p.p.x-p.size.x/2,p.p.y-.123f,p.p.z+p.size.z/2}});
         }
