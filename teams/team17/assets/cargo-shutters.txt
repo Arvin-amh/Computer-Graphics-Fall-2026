@@ -1,0 +1,12 @@
+# Cargo warehouse roller shutters (Phase 2 keyframes).
+# Read once in init(); edit and restart CityLab to change the motion, no compiling.
+# Each line: time in seconds, shutter closed fraction (0 = rolled up, 1 = down to the floor).
+# Values between keys are eased with smoothstep; the cycle repeats after the last key.
+# Door 02 plays the same keys half a cycle later.
+0     0.00
+9     0.00
+13    1.00
+21    1.00
+24    0.45
+28    0.45
+32    0.00
