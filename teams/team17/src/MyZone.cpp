@@ -1,9 +1,17 @@
-// Team 17: AP Regional Airport. Phase 1: the static airport, compiled into
-// display lists in init(); update() only records where the viewer is.
+// Team 17: AP Regional Airport.
+// Phase 1: the static airport, compiled into display lists in init().
+// Phase 2: motion. update() advances every moving part with frame.dt and
+// stores its state; draw() only reads that state. F8 (reset) restarts all.
 #include "AirportServices.h"
 #include "TerminalInterior.h"
 #include "AirportOperations.h"
 #include "RunwayAccess.h"
+#include "TaxiCircuit.h"
+#include "Windsock.h"
+#include "Fountain.h"
+#include "EntranceFlags.h"
+#include "PatrolDrone.h"
+#include "ServiceMotion.h"
 #include <array>
 #include <fstream>
 #include <algorithm>
@@ -11,7 +19,9 @@ namespace team17 {
 
 constexpr bool kUseDisplayList=true;
 constexpr float kTerminalYaw=0.0f; // Change only this parent to demonstrate hierarchy.
-constexpr float kBarrierAngle=78.0f;
+constexpr float kBarrierOpen=78.0f;   // deg, arm raised
+constexpr float kBarrierClosed=0.0f;  // deg, arm level across the service lane
+constexpr float kBarrierTravel=2.0f;  // s for the full 78 deg swing, eased (key B)
 
 class AirportZone : public Zone {
 public:
@@ -23,16 +33,32 @@ public:
         int view=0; std::ifstream(ctx.assetPath("assets/report-view.txt")) >> view;
         marker_=view==1; reversed_=view==2; direct_=view==4;
         parentYaw_=view==3?12.0f:kTerminalYaw;
+        shutters_.init(ctx.assetPath("assets/cargo-shutters.txt"));
+        if(!shutters_.loaded())ctx.log("Team 17: assets/cargo-shutters.txt missing, using the built-in shutter cycle");
         groundTexture(ctx);
         compileLists();
-        ctx.log("Team 17 Airport: static Phase 1: three-level public/service garage, secure airside gates, wider taxiway and six-level CIP");
+        resetMotion();
+        showPaths_=view==5;  // report view 5: the curves and control points (key P)
+        if(view==6)taxi_.toggleConstantSpeed();  // report view 6: equal-parameter steps (key C)
+        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, barrier (B), paths (P), speed mode (C)");
     }
     void update(const Frame& frame) override {
         view_=ViewState::from(frame.cameraPosition);
+        const float dt=frame.dt;
+        clock_+=dt;
+        taxi_.update(dt,clock_);
+        windsock_.update(clock_);
+        flags_.update(clock_);
+        fountain_.update(dt,Wind::velocity(clock_),frame.cameraPosition);
+        drone_.update(dt);
+        shutters_.update(clock_);
+        radar_.update(dt);
+        barrier_.update(dt);
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
         drawStatic(kUseDisplayList && !direct_);
+        drawMotion(kUseDisplayList && !direct_);
         mathExhibit();
         if(marker_) {
             MatrixScope m;glTranslatef(-28.6832f*sx_,13.63192f,23.7448f*sz_);
@@ -44,8 +70,11 @@ public:
         if(key=='l') direct_=!direct_;
         if(key=='m') marker_=!marker_;
         if(key=='o') reversed_=!reversed_;
+        if(key=='b') barrier_.retarget(barrier_.target()>kBarrierClosed?kBarrierClosed:kBarrierOpen);
+        if(key=='p') showPaths_=!showPaths_;
+        if(key=='c') taxi_.toggleConstantSpeed();
     }
-    void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;}
+    void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;resetMotion();}
 private:
     // Where the viewer is. Computed in update(), only read in draw().
     struct ViewState {
@@ -72,6 +101,33 @@ private:
     TerminalInterior interior_;AirportOperations operations_;int cutaway_=0;
     PlotInfo plot_;float sx_=1,sz_=1;Lists lists_;ViewState view_;GLuint ground_=0;int cellsX_=16,cellsZ_=10;
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
+    // Phase 2 state, written only by update() and reset().
+    double clock_=0;  // s since start or F8
+    TaxiCircuit taxi_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
+    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;
+    motion::EasedValue barrier_{kBarrierOpen,kBarrierOpen-kBarrierClosed,kBarrierTravel};
+    bool showPaths_=false;
+    void resetMotion(){
+        clock_=0;taxi_.reset();fountain_.reset();drone_.reset();radar_.reset();
+        barrier_.snap(kBarrierOpen);showPaths_=false;
+        windsock_.update(0);flags_.update(0);shutters_.update(0);
+    }
+    void drawMotion(bool lists) const {
+        auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
+        taxi_.drawAircraft([&]{
+            call(lists_.aircraft,[]{Airliner::drawExterior();});
+            call(lists_.glazing,[]{Airliner::drawGlazing();});
+        });
+        taxi_.drawFollowMe();
+        windsock_.draw();
+        flags_.draw();
+        drone_.draw();
+        shutters_.draw();
+        radar_.draw();
+        place(at(-4.8f,47.1f),[&]{barrier();});
+        fountain_.draw();
+        if(showPaths_){taxi_.drawPath();drone_.drawPath();}
+    }
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
     template<typename F> void place(Placement p,F fn) const {
         MatrixScope m;glTranslatef(p.x,p.y,p.z);glRotatef(p.yaw,0,1,0);fn();
@@ -87,7 +143,9 @@ private:
     void barrier() const {
         color(.20f,.35f,.37f);box(0,.7f,0,.5f,1.4f,.5f);
         MatrixScope m;glTranslatef(1.5f,1.35f,0);
-        const float angle=kBarrierAngle;
+        // The arm turns about its hinge at the post, p=(-1.5,0,0) from the arm centre,
+        // not about its own centre: M = T(p) Rz(angle) T(-p). Angle eased by key B.
+        const float angle=barrier_.value();
         glTranslatef(-1.5f,0,0); // T(p)
         glRotatef(angle,0,0,1); // R
         glTranslatef(1.5f,0,0); // T(-p), p=(-1.5,0,0)
@@ -209,7 +267,6 @@ private:
         if(!inTerminal||view_.terminalLevel==1)call(lists_.cip[cutaway_],[&]{interior_.drawCipShell(cutaway_);});
         storeys(view_.cipFloor,TerminalInterior::topLevel(cutaway_,1),[&](int f){
             call(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});},view_.eastHalf);
-        place(at(-4.8f,47.1f),[&]{barrier();});
     }
     void drawSite() const {
         // Ground cells follow the actual plot dimensions: one quad, one texel per
@@ -265,6 +322,7 @@ private:
         {MatrixScope m;glScalef(sx_,1,sz_);interior_.drawForecourt();}
         color(.46f,.51f,.49f);box(-66,.05f,6,10,.1f,9);
         interior_.drawSecurity();interior_.drawTaxi();
+        Fountain::drawBasin();
         place(at(-30,47.2f),[&]{MatrixScope m;glScalef(.5f,.85f,.5f);glRotatef(90,0,1,0);sculpture();});
         // Original mathematical demonstration remains reproducible on terminal roof.
         color(.24f,.34f,.36f);box(-32*sx_,13.6f,30*sz_,.25f,2.8f,.25f);
