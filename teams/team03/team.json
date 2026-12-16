@@ -1,0 +1,17 @@
+{
+  "id": "team03",
+  "title": "کتابخانه‌ی عمومی",
+  "title_en": "Public Library",
+  "members": [
+    {
+      "name": "Amirhasan Rezaei",
+      "student_id": "40131016",
+      "github": "amirhasanrezaei"
+    },
+    {
+      "name": "Mohammadhosein Hasanpour",
+      "student_id": "40131009",
+      "github": "mmdhosi"
+    }
+  ]
+}

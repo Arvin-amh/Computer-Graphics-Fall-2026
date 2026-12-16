@@ -1,0 +1,17 @@
+{
+  "id": "team21",
+  "title": "شهرداری و برج ساعت",
+  "title_en": "City Hall & Clock Tower",
+  "members": [
+    {
+      "name": "Amirreza Daneshvar",
+      "student_id": "40231017",
+      "github": "AmirrezaDaneshvar"
+    },
+    {
+      "name": "Amin Rezaeeyan",
+      "student_id": "40231023",
+      "github": "AminRezaeeyan"
+    }
+  ]
+}

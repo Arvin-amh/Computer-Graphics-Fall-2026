@@ -1,0 +1,17 @@
+{
+  "id": "team25",
+  "title": "نیروگاه خورشیدی",
+  "title_en": "Solar Power Plant",
+  "members": [
+    {
+      "name": "Erfan Salman Taheri",
+      "student_id": "40231416",
+      "github": "estaheri7"
+    },
+    {
+      "name": "ali noroozi",
+      "student_id": "40231052",
+      "github": "aliaw320"
+    }
+  ]
+}

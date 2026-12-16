@@ -1,0 +1,17 @@
+{
+  "id": "team26",
+  "title": "مزرعه‌ی بادی",
+  "title_en": "Wind Farm",
+  "members": [
+    {
+      "name": "Hossein Goodarzi",
+      "student_id": "40131041",
+      "github": "amoogoodarz"
+    },
+    {
+      "name": "Mobin Kabiri",
+      "student_id": "40131037",
+      "github": "Mobin-Kabiri"
+    }
+  ]
+}

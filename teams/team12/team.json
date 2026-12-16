@@ -1,0 +1,17 @@
+{
+  "id": "team12",
+  "title": "ورزشگاه فوتبال",
+  "title_en": "Football Stadium",
+  "members": [
+    {
+      "name": "Amirabbas Entezari",
+      "student_id": "40231006",
+      "github": "AmirabbasEntezari"
+    },
+    {
+      "name": "Mahan Zavari",
+      "student_id": "40231027",
+      "github": "mahanzavari"
+    }
+  ]
+}

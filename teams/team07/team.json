@@ -1,0 +1,18 @@
+{
+  "id": "team07",
+  "title": "برج‌های دوقلوی اداری",
+  "title_en": "Twin Office Towers",
+  "place": "office-tower",
+  "members": [
+    {
+      "name": "Moein Enayati",
+      "student_id": "40231039",
+      "github": "moeinEN"
+    },
+    {
+      "name": "Amirhossein Aghighi",
+      "student_id": "40231038",
+      "github": "AmirhosseinAghighi"
+    }
+  ]
+}

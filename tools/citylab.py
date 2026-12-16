@@ -141,6 +141,19 @@ def cmake_command():
     return shutil.which("cmake")
 
 
+def build_jobs():
+    """How many compiler processes to run at once.
+
+    A bare `--parallel` makes the Makefile generator run `make -j` with no limit, so building
+    the whole city started one g++ per source file (about 180 of them) and the 16 GB CI runner
+    ran out of memory and was shut down in the middle of the build.
+    """
+    wanted = os.environ.get("CMAKE_BUILD_PARALLEL_LEVEL", "")
+    if wanted.isdigit() and int(wanted) > 0:
+        return int(wanted)
+    return max(1, min(os.cpu_count() or 2, 8))
+
+
 def build(team=None, debug=False):
     cmake = cmake_command()
     if cmake is None:
@@ -156,7 +169,7 @@ def build(team=None, debug=False):
         configure = [cmake, "-S", ROOT, "-B", BUILD, f"-DCMAKE_BUILD_TYPE={config}",
                      f"-DCITYLAB_TEAMS={team or 'all'}", f"-DCITYLAB_SKIP_TEAMS={';'.join(sorted(skipped))}"] + generator
         run(configure, capture=True)
-        result = run([cmake, "--build", BUILD, "--config", config, "--parallel"], check=False, capture=True)
+        result = run([cmake, "--build", BUILD, "--config", config, "--parallel", str(build_jobs())], check=False, capture=True)
         if result.returncode == 0:
             for t in sorted(skipped):
                 warn(f"{t} does not compile, so it was left out (its plot stays empty)")

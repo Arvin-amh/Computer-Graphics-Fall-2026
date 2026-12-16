@@ -1,0 +1,17 @@
+{
+  "id": "team18",
+  "title": "پایانه‌ی اتوبوس",
+  "title_en": "Bus Terminal",
+  "members": [
+    {
+      "name": "Mohammad Reza Shafeei",
+      "student_id": "40231419",
+      "github": "Mshafeei"
+    },
+    {
+      "name": "Mohammad Keyvanifar",
+      "student_id": "40231421",
+      "github": "Mohammadkeyvanifar"
+    }
+  ]
+}

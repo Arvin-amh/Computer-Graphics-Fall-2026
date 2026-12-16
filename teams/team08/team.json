@@ -1,0 +1,17 @@
+{
+  "id": "team08",
+  "title": "مرکز خرید",
+  "title_en": "Shopping Mall",
+  "members": [
+    {
+      "name": "Roza Ganjipour",
+      "student_id": "40131040",
+      "github": "rozagp"
+    },
+    {
+      "name": "Bardia Sabagh",
+      "student_id": "40131411",
+      "github": "bardia1122"
+    }
+  ]
+}

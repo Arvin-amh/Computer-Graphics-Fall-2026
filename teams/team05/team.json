@@ -1,0 +1,13 @@
+{
+  "id": "team05",
+  "title": "تالار کنسرت اراس",
+  "title_en": "The Eras Concert Hall",
+  "members": [
+    {
+      "name": "Amir Kalaki",
+      "student_id": "40131038",
+      "github": "KLX1899"
+    }
+  ],
+  "place": "concert-hall"
+}

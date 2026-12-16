@@ -29,6 +29,7 @@
     {"id": "team24", "place": "weather-station", "github": []},
     {"id": "team25", "place": "solar-plant", "github": []},
     {"id": "team26", "place": "wind-farm", "github": []},
+    {"id": "team28", "place": "car-factory", "github": []},
     {"id": "team29", "place": "recycling-plant", "github": []}
   ]
 }

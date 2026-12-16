@@ -1,0 +1,17 @@
+{
+  "id": "team28",
+  "title": "کارخانه‌ی خودرو",
+  "title_en": "Car Factory",
+  "members": [
+    {
+      "name": "AmirHossein Motaghian",
+      "student_id": "40131043",
+      "github": "amirhossein2831"
+    },
+    {
+      "name": "Mobin Zaki",
+      "student_id": "40131017",
+      "github": "MobinZ16"
+    }
+  ]
+}

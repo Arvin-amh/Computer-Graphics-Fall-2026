@@ -1,0 +1,15 @@
+[gl] 4.6 (Compatibility Profile) Mesa 26.0.8-1ubuntu0.3 on Mesa Intel(R) HD Graphics 520 (SKL GT2)
+[city] 32 plots, 770 lamps, 115 benches and flower beds, 1207 colliders, 1955 chunks
+[city] built in 1158 ms
+[team05] Static Eras venue; b: benchmark immediate/list, m: vertex marker, o: transform order
+[team05] running on plot CU-5
+[gl] vsync off
+bench: 299 frames at 1280x720
+  frame time ms   avg 560.22  min 10.20  p50 1000.19  p95 1001.55  p99 1002.85  max 1003.19
+  frames/second   avg 1.8  1%-low 1.0  worst 1.0
+  city vertices   107748  (scenery 97146, sky 8778, trams 1344, water and lights 480)
+  zone team05  draw() avg 5.58 ms (max 25.85), update() avg 0.00 ms
+  lamps        street 667, park 103;  benches 107, flower beds 8
+  chunks       base 275/1284, paint 28/165, plaza 0/2, detail 2/239, shadow 4/84, pool 9/84, head 11/84, globe 0/12, lights 0/1  (in view / in all)
+  scenery      320 of 1955 chunks drawn (557028 vertices in all the chunks), 96666 vertices
+  life         6 trams;  drawn last frame: 0 trams

@@ -1,0 +1,13 @@
+{
+  "id": "team11",
+  "title": "نمایشگاه خودرو",
+  "title_en": "Auto Show",
+  "members": [
+    {
+      "name": "کسری رضایی",
+      "student_id": "40231061",
+      "github": "kasrarezaee"
+    }
+  ],
+  "place": "car-showroom"
+}

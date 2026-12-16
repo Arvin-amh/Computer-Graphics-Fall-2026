@@ -1,0 +1,17 @@
+{
+  "id": "team19",
+  "title": "بیمارستان",
+  "title_en": "Hospital",
+  "members": [
+    {
+      "name": "Mustafa Sadiqi",
+      "student_id": "40131436",
+      "github": "itsmustafa119"
+    },
+    {
+      "name": "Mustafa Qasimi",
+      "student_id": "40231449",
+      "github": "mustafaqasimi"
+    }
+  ]
+}

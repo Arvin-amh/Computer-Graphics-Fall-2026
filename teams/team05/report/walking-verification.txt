@@ -1,0 +1,4 @@
+PASS gate -> steps -> secondary stage -> diamond -> runway -> main stage; feet y=1.5
+PASS pavilion approach at x=-20
+PASS pavilion approach at x=24
+PASS seating side aisle to highest row; feet y=1.92; colliders=346

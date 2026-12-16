@@ -1,0 +1,23 @@
+#include "engine/Collision.h"
+#include "citylab/CityLab.h"
+#include "teams/team05/src/MyZone.cpp"
+#include <iostream>
+#include <stdexcept>
+struct TestContext:citylab::Context {
+ citylab::PlotInfo info;citylab::Frame now;std::string id="team05";citylab::CollisionWorld world;
+ const std::string& teamId()const override{return id;} const citylab::PlotInfo& plot()const override{return info;}
+ const citylab::Frame& frame()const override{return now;}
+ std::string assetPath(const std::string& p)const override{return "teams/team05/"+p;}
+ GLuint loadTexture(const std::string&,const citylab::TextureOptions&)override{return 0;}
+ GLuint createTexture(int,int,const unsigned char*,const citylab::TextureOptions&)override{return 0;}
+ void addCollider(const glm::vec3&a,const glm::vec3&b)override{world.add({a,b},id);}
+ void log(const std::string&)const override{}
+};
+int main(){TestContext ctx;team05::ConcertHall venue;venue.init(ctx);
+ auto move=[&](glm::vec3 p,float x,float z){glm::vec2 delta{x-p.x,z-p.z};int n=int(glm::length(delta)/.08f)+1;delta/=float(n);for(int i=0;i<n;++i)p=ctx.world.move(p,delta);if(glm::length(glm::vec2(p.x-x,p.z-z))>.3f){std::cerr<<"target "<<x<<","<<z<<" reached "<<p.x<<","<<p.y<<","<<p.z<<std::endl;throw std::runtime_error("blocked walking route");};return p;};
+ auto p=move({0,0,49},0,12);p=move(p,0,-34);if(p.y<1.4f)throw std::runtime_error("stage stairs not walkable");
+ std::cout<<"PASS gate -> steps -> secondary stage -> diamond -> runway -> main stage; feet y="<<p.y<<'\n';
+ for(float x:{-20.f,24.f}){p=move({0,0,49},0,39);p=move(p,x,39);p=move(p,x,34.8f);std::cout<<"PASS pavilion approach at x="<<x<<'\n';}
+ p=move({0,0,12},8,12);p=move(p,8,-10);p=move(p,23.02f,-6.8f);
+ for(int row=0;row<8;++row){float a=12*3.14159265359f/180;float z=row*1.8f; p=move(p,17+std::cos(a)*6.15f+std::sin(a)*z,-4-std::sin(a)*6.15f+std::cos(a)*z);}
+ std::cout<<"PASS seating side aisle to highest row; feet y="<<p.y<<"; colliders="<<ctx.world.size()<<'\n';}

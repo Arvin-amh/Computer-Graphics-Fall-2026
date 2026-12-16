@@ -1,0 +1,17 @@
+{
+  "id": "team24",
+  "title": "زندان مرکزی",
+  "title_en": "Central Prison",
+  "members": [
+    {
+      "name": "Ali Mohammadi",
+      "student_id": "40331044",
+      "github": "AliMhM20"
+    },
+    {
+      "name": "Mehrad Mahdavi",
+      "student_id": "40224056",
+      "github": "mehrabear"
+    }
+  ]
+}

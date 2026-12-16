@@ -1,0 +1,17 @@
+{
+  "id": "team06",
+  "title": "گالری هنر",
+  "title_en": "Art Gallery",
+  "members": [
+    {
+      "name": "Arian Kheirandish",
+      "student_id": "40231413",
+      "github": "ArianKheir"
+    },
+    {
+      "name": "Sadra Shadmehry",
+      "student_id": "40231062",
+      "github": "sadrashadmehry"
+    }
+  ]
+}

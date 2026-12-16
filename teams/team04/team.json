@@ -1,0 +1,18 @@
+{
+  "id": "team04",
+  "title": "سینما",
+  "title_en": "Cinema Multiplex",
+  "place": "cinema",
+  "members": [
+    {
+      "name": "Arian Mohseni",
+      "student_id": "40131902",
+      "github": "ArianArsenal"
+    },
+    {
+      "name": "Mohammad Hossein Fayyaz",
+      "student_id": "40131031",
+      "github": "mHoseinFayaz"
+    }
+  ]
+}
