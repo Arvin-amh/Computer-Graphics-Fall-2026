@@ -450,9 +450,8 @@ private:
                 at(0,0,3.2f,[]{InteriorProps::queue(3.4f,4);});
                 if(i%2==1)at(0,0,-1.4f,[]{InteriorProps::person(0);});
             });
-            at(x+2.6f,1.06f,20.5f,[i]{InteriorProps::bag(.18f+i*.06f,.32f,.43f);});
         }
-        for(float x:{-32.5f,-41.8f})at(x,1.06f,16.5f,[]{InteriorProps::bag(.74f,.32f,.16f);});
+        // Bags on the feed and outbound belts move: see TerminalFlow.h.
         MainTerminalDecor::checkInBackdrop(props_);
         at(kInformationX,.3f,kInformationZ,[&]{glRotatef(-90,0,1,0);MainTerminalDecor::desk(props_,"INFORMATION","PASSENGER ASSISTANCE",2.2f);});
         for(int i=0;i<2;++i)at(14.1f,.3f,30.0f+i*2.7f,[&]{glRotatef(-90,0,1,0);
@@ -617,7 +616,7 @@ private:
             glEnd();color(.48f,.57f,.57f);glNormal3f(std::cos((a+b)/2),0,end*std::sin((a+b)/2));glBegin(GL_QUADS);
             glVertex3f(oa.x,.33f,oa.z);glVertex3f(ob.x,.33f,ob.z);glVertex3f(ob.x,.95f,ob.z);glVertex3f(oa.x,.95f,oa.z);glEnd();
         }
-        for(int i=0;i<3;++i)at(i==2?-1.85f:1.85f,.97f,-1.0f+i*1.05f,[i]{InteriorProps::bag(.22f+i*.20f,.31f,.43f);});
+        // Bags circulate on the belt: see TerminalFlow.h.
         label("RECLAIM 0"+std::to_string(n),n==1?"AP101 / BAGGAGE":"AP203 / BAGGAGE",0,3.0f,0,4.1f);
     }
     void reclaimLoading()const{

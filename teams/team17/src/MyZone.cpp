@@ -12,6 +12,7 @@
 #include "EntranceFlags.h"
 #include "PatrolDrone.h"
 #include "ServiceMotion.h"
+#include "TerminalFlow.h"
 #include <array>
 #include <fstream>
 #include <algorithm>
@@ -40,7 +41,7 @@ public:
         resetMotion();
         showPaths_=view==5;  // report view 5: the curves and control points (key P)
         if(view==6)taxi_.toggleConstantSpeed();  // report view 6: equal-parameter steps (key C)
-        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, barrier (B), paths (P), speed mode (C)");
+        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers and baggage belts in the terminal, barrier (B), paths (P), speed mode (C)");
     }
     void update(const Frame& frame) override {
         view_=ViewState::from(frame.cameraPosition);
@@ -54,6 +55,7 @@ public:
         shutters_.update(clock_);
         radar_.update(dt);
         barrier_.update(dt);
+        flow_.update(clock_);
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
@@ -81,6 +83,7 @@ private:
         int terminalLevel=-1,cipFloor=-1;  // storey the eye is on, -1 = outside
         std::array<bool,3> nearCabin{};    // eye close enough to look into an aircraft
         bool eastHalf=false;               // eye nearer the CIP than the main terminal
+        bool forecourt=false;              // standing in front of the terminal, looking in through its doors
         static ViewState from(glm::vec3 eye){
             ViewState v;
             v.eastHalf=eye.x>37.5f;
@@ -88,6 +91,10 @@ private:
             // Footprints padded by 1.5 m so the interior appears before the viewer reaches the door.
             if(eye.x>-41.5f&&eye.x<36.5f&&eye.z>12.5f&&eye.z<35.5f&&eye.y<12.4f)v.terminalLevel=storey(eye.y,2);
             if(eye.x>38.5f&&eye.x<69.5f&&eye.z>18.5f&&eye.z<35.5f&&eye.y<24.4f)v.cipFloor=storey(eye.y,TerminalInterior::kCipFloors-1);
+            // In front of the terminal and below 8 m the 12.7 m high building hides
+            // everything behind it (parked and taxiing aircraft), while its ground
+            // floor shows through the open main and reclaim doors.
+            v.forecourt=v.terminalLevel<0&&eye.x>-36&&eye.x<25&&eye.z>35.5f&&eye.z<75&&eye.y<8;
             for(int i=0;i<3;++i)v.nearCabin[i]=glm::length(eye-Airliner::center(i))<14.0f;
             return v;
         }
@@ -104,21 +111,23 @@ private:
     // Phase 2 state, written only by update() and reset().
     double clock_=0;  // s since start or F8
     TaxiCircuit taxi_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
-    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;
+    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;TerminalFlow flow_;
     motion::EasedValue barrier_{kBarrierOpen,kBarrierOpen-kBarrierClosed,kBarrierTravel};
     bool showPaths_=false;
     void resetMotion(){
         clock_=0;taxi_.reset();fountain_.reset();drone_.reset();radar_.reset();
         barrier_.snap(kBarrierOpen);showPaths_=false;
-        windsock_.update(0);flags_.update(0);shutters_.update(0);
+        windsock_.update(0);flags_.update(0);shutters_.update(0);flow_.update(0);
     }
     void drawMotion(bool lists) const {
         auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
-        taxi_.drawAircraft([&]{
-            call(lists_.aircraft,[]{Airliner::drawExterior();});
-            call(lists_.glazing,[]{Airliner::drawGlazing();});
-        });
-        taxi_.drawFollowMe();
+        if(!view_.forecourt){  // hidden behind the terminal from the forecourt
+            taxi_.drawAircraft([&]{
+                call(lists_.aircraft,[]{Airliner::drawExterior();});
+                call(lists_.glazing,[]{Airliner::drawGlazing();});
+            });
+            taxi_.drawFollowMe();
+        }
         windsock_.draw();
         flags_.draw();
         drone_.draw();
@@ -126,6 +135,16 @@ private:
         radar_.draw();
         place(at(-4.8f,47.1f),[&]{barrier();});
         fountain_.draw();
+        // Passengers and bags: a floor's people are drawn exactly when that floor's furniture is.
+        using Z=TerminalFlow::Zone;
+        place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);
+            flow_.draw([&](Z z){return (z==Z::kGround&&storeyShown(0))||(z==Z::kUpper&&storeyShown(1))||
+                                       (z==Z::kStairs&&(storeyShown(0)||storeyShown(1)));});
+        });
+        // Concourse and airbridges are only seen from outside or from level 1 (through the gate doors);
+        // the forecourt only from outside or the ground floor.
+        const int level=cutaway_==0?view_.terminalLevel:-1;
+        flow_.draw([&](Z z){return (z==Z::kAirside&&(level<0||level==1))||(z==Z::kOutside&&level<=0);});
         if(showPaths_){taxi_.drawPath();drone_.drawPath();}
     }
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
@@ -234,6 +253,15 @@ private:
         for(int l=0;l<3;++l)compile(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});
         for(int f=0;f<TerminalInterior::kCipFloors;++f)compile(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});
     }
+    // Terminal storey l is furnished this frame: the storey the viewer is on,
+    // the top storey a cutaway (R) opens, or the ground floor seen from the forecourt.
+    bool storeyShown(int l) const {
+        const int top=TerminalInterior::topLevel(cutaway_),inside=view_.terminalLevel;
+        // From inside a lower storey the slab above hides the opened top storey.
+        if(cutaway_>0&&!view_.eastHalf&&l==top&&inside<0)return true;
+        if(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top&&l==inside)return true;
+        return cutaway_==0&&view_.forecourt&&l==0;
+    }
     // Static airport. With lists=false the same geometry is sent in immediate mode (key L).
     void drawStatic(bool lists) const {
         auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
@@ -245,6 +273,7 @@ private:
         if(!inTerminal)call(lists_.garage,[&]{interior_.drawGarage();});
         for(int i=0;i<3;++i){
             const glm::vec3 c=Airliner::center(i);
+            if(view_.forecourt)break;  // behind the terminal
             place({c.x*sx_,c.y,Airliner::kStandZ*sz_,0},[&]{
                 call(lists_.aircraft,[]{Airliner::drawExterior();});
                 if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
@@ -261,8 +290,8 @@ private:
         };
         place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);
             call(lists_.terminal[cutaway_],[&]{interior_.drawMainShell(cutaway_);});
-            storeys(view_.terminalLevel,TerminalInterior::topLevel(cutaway_),[&](int l){
-                call(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});},!view_.eastHalf);
+            for(int l=0;l<3;++l)if(storeyShown(l))
+                call(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});
         });
         if(!inTerminal||view_.terminalLevel==1)call(lists_.cip[cutaway_],[&]{interior_.drawCipShell(cutaway_);});
         storeys(view_.cipFloor,TerminalInterior::topLevel(cutaway_,1),[&](int f){
