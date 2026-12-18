@@ -28,6 +28,20 @@ public:
     static void drawInterior(){cabin();cockpit();}
     // Transparent cockpit and cabin glazing, drawn after everything behind it.
     static void drawGlazing(bool boarding=true){glazing(boarding);}
+    // Main door leaf, hinged at its forward edge (x -1.52, z 6.85): 0 deg shut in
+    // the doorway, about 172 deg folded forward against the nose. M = T(h) Ry(a) T(-h).
+    static void doorLeaf(float angle){
+        MatrixScope m;glTranslatef(-1.52f,0,6.85f);glRotatef(angle,0,1,0);
+        color(.86f,.89f,.87f);box(.04f,.35f,-.9f,.07f,1.85f,1.76f);
+        color(.32f,.40f,.41f);box(-.01f,.32f,-.75f,.025f,.06f,.3f);
+    }
+    // Hold door on the right side, hinged along its top edge (y -.25): it swings
+    // up and out about the z axis, 0 deg shut, 100 deg open.
+    static void holdDoor(float angle){
+        color(.05f,.06f,.07f);box(1.235f,-.60f,3.5f,.03f,.68f,1.0f);  // dark opening behind the leaf
+        MatrixScope m;glTranslatef(1.27f,-.25f,3.5f);glRotatef(angle,0,0,1);
+        color(.80f,.84f,.83f);box(.02f,-.35f,0,.05f,.70f,1.04f);
+    }
 private:
     static constexpr std::array<glm::vec2,14> profile{{{-10.8f,.025f},{-9.5f,.32f},{-7,.65f},{-4,.95f},{0,1},{4,1},{5,1},{6.8f,1},{7.6f,.8933333f},{8,.84f},{9.2f,.60f},{9.8f,.34f},{10.1f,.18f},{10.2f,.025f}}};
     static constexpr std::array<float,14> angles{{0,.45f,.90f,1.4f,2.0f,2.35f,2.75f,3.14f,3.55f,4.0f,4.7f,5.3f,5.8f,2*kPi}};
@@ -132,9 +146,7 @@ private:
             glNormal3f(0,0,z<6?-1:1);glBegin(GL_QUADS);glVertex3f(-1.45f,a.y,z);vertex(a);vertex(b);glVertex3f(-1.45f,b.y,z);glEnd();
         }
         glNormal3f(0,-1,0);glBegin(GL_QUADS);glVertex3f(-1.45f,1.425f,5);vertex(skin(5,2.0f));vertex(skin(6.8f,2.0f));glVertex3f(-1.45f,1.425f,6.8f);glEnd();
-        // Open leaf lies forward of the doorway, away from the boarding passage.
-        color(.86f,.89f,.87f);box(-1.48f,.35f,7.55f,.07f,1.85f,1.22f);
-        color(.32f,.40f,.41f);box(-1.53f,.32f,7.7f,.025f,.06f,.3f);
+        // The leaf itself moves: doorLeaf().
     }
     static void seat(float x,float z){
         color(.08f,.24f,.32f);face({{x-.20f,-.16f,z-.22f},{x+.20f,-.16f,z-.22f},{x+.20f,-.16f,z+.22f},{x-.20f,-.16f,z+.22f}});

@@ -12,7 +12,7 @@
 #include "EntranceFlags.h"
 #include "PatrolDrone.h"
 #include "ServiceMotion.h"
-#include "TerminalFlow.h"
+#include "AirportLife.h"
 #include <array>
 #include <fstream>
 #include <algorithm>
@@ -38,13 +38,15 @@ public:
         if(!shutters_.loaded())ctx.log("Team 17: assets/cargo-shutters.txt missing, using the built-in shutter cycle");
         groundTexture(ctx);
         compileLists();
+        life_.build();
         resetMotion();
         showPaths_=view==5;  // report view 5: the curves and control points (key P)
         if(view==6)taxi_.toggleConstantSpeed();  // report view 6: equal-parameter steps (key C)
-        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers and baggage belts in the terminal, barrier (B), paths (P), speed mode (C)");
+        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers (check-in, shops, food court, gates, seats on board), bags on belts, tugs and the hold, cars, taxis and garage parking, CIP guests, barrier (B), paths (P), speed mode (C)");
     }
     void update(const Frame& frame) override {
         view_=ViewState::from(frame.cameraPosition);
+        eye_=frame.cameraPosition;
         const float dt=frame.dt;
         clock_+=dt;
         taxi_.update(dt,clock_);
@@ -55,7 +57,7 @@ public:
         shutters_.update(clock_);
         radar_.update(dt);
         barrier_.update(dt);
-        flow_.update(clock_);
+        life_.update(clock_);
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
@@ -100,7 +102,7 @@ private:
         }
     };
     struct Lists {
-        GLuint site=0,garage=0,aircraft=0,cabin=0,glazing=0;
+        GLuint site=0,garage=0,aircraft=0,closedAircraft=0,cabin=0,glazing=0;
         std::array<GLuint,4> terminal{},cip{};
         std::array<GLuint,3> terminalFurniture{};
         std::array<GLuint,TerminalInterior::kCipFloors> cipFurniture{};
@@ -111,20 +113,19 @@ private:
     // Phase 2 state, written only by update() and reset().
     double clock_=0;  // s since start or F8
     TaxiCircuit taxi_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
-    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;TerminalFlow flow_;
+    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;AirportLife life_;glm::vec3 eye_{0};
     motion::EasedValue barrier_{kBarrierOpen,kBarrierOpen-kBarrierClosed,kBarrierTravel};
     bool showPaths_=false;
     void resetMotion(){
         clock_=0;taxi_.reset();fountain_.reset();drone_.reset();radar_.reset();
         barrier_.snap(kBarrierOpen);showPaths_=false;
-        windsock_.update(0);flags_.update(0);shutters_.update(0);flow_.update(0);
+        windsock_.update(0);flags_.update(0);shutters_.update(0);life_.update(0);
     }
     void drawMotion(bool lists) const {
         auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
         if(!view_.forecourt){  // hidden behind the terminal from the forecourt
             taxi_.drawAircraft([&]{
-                call(lists_.aircraft,[]{Airliner::drawExterior();});
-                call(lists_.glazing,[]{Airliner::drawGlazing();});
+                call(lists_.closedAircraft,[]{Airliner::drawExterior(false);});  // doors shut while taxiing
             });
             taxi_.drawFollowMe();
         }
@@ -135,17 +136,30 @@ private:
         radar_.draw();
         place(at(-4.8f,47.1f),[&]{barrier();});
         fountain_.draw();
-        // Passengers and bags: a floor's people are drawn exactly when that floor's furniture is.
-        using Z=TerminalFlow::Zone;
-        place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);
-            flow_.draw([&](Z z){return (z==Z::kGround&&storeyShown(0))||(z==Z::kUpper&&storeyShown(1))||
-                                       (z==Z::kStairs&&(storeyShown(0)||storeyShown(1)));});
-        });
-        // Concourse and airbridges are only seen from outside or from level 1 (through the gate doors);
-        // the forecourt only from outside or the ground floor.
-        const int level=cutaway_==0?view_.terminalLevel:-1;
-        flow_.draw([&](Z z){return (z==Z::kAirside&&(level<0||level==1))||(z==Z::kOutside&&level<=0);});
+        // People, bags, vehicles: each is drawn exactly when the place it is in is drawn.
+        const auto shown=[&](Place p){return placeShown(p);};
+        life_.draw(shown,eye_,placeShown(kApron));
         if(showPaths_){taxi_.drawPath();drone_.drawPath();}
+    }
+    // Visibility of a place, matching the culling of the static lists.
+    bool placeShown(Place p) const {
+        const int level=cutaway_==0?view_.terminalLevel:-1;
+        switch(p){
+        case kLandside:return level<=0;
+        case kApron:case kConcourse:return !view_.forecourt&&(level<0||level==1);
+        case kFloor0:return storeyShown(0);
+        case kStair01:return storeyShown(0)||storeyShown(1);
+        case kFloor1:return storeyShown(1);
+        case kStair12:return storeyShown(1)||storeyShown(2);
+        case kFloor2:return storeyShown(2);
+        case kCabin0:case kCabin1:case kCabin2:return !view_.forecourt&&view_.nearCabin[p-kCabin0];
+        default:break;
+        }
+        if(p>=kCip0&&p<=kCip5){
+            const int f=p-kCip0,top=TerminalInterior::topLevel(cutaway_,1),inside=view_.cipFloor;
+            return (cutaway_>0&&view_.eastHalf&&f==top)||(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top&&f==inside);
+        }
+        return false;
     }
     Placement at(float x,float z,float yaw=0) const {return {x*sx_,0,z*sz_,yaw};}
     template<typename F> void place(Placement p,F fn) const {
@@ -244,6 +258,7 @@ private:
         compile(lists_.site,[&]{drawSite();});
         compile(lists_.garage,[&]{interior_.drawGarage();});
         compile(lists_.aircraft,[]{Airliner::drawExterior();});
+        compile(lists_.closedAircraft,[]{Airliner::drawExterior(false);});
         compile(lists_.cabin,[]{Airliner::drawInterior();});
         compile(lists_.glazing,[]{Airliner::drawGlazing();});
         for(int cut=0;cut<4;++cut){
@@ -277,6 +292,8 @@ private:
             place({c.x*sx_,c.y,Airliner::kStandZ*sz_,0},[&]{
                 call(lists_.aircraft,[]{Airliner::drawExterior();});
                 if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
+                Airliner::doorLeaf(life_.doorAngle(i));
+                Airliner::holdDoor(life_.holdAngle(i));
                 call(lists_.glazing,[]{Airliner::drawGlazing();});
             });
         }
@@ -327,11 +344,18 @@ private:
             color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-6*sz_,.12f,21);
             paint(x*sx_,(.08f)+.0125f,4.5f*sz_,18,.12f);
             color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-5*sz_,.10f,23);
-            // Dedicated tug with two linked baggage carts beside each aircraft.
-            place(at(x+9.5f,-3),[]{serviceTruck(0);});
-            for(int cart=0;cart<2;++cart)place(at(x+9.5f,-7-cart*3),[]{baggageCart();});
-            place(at(x+4,1,180),[]{passengerStairs();});
+            // Belt loader at the hold door; the baggage train's spur and turning loop beside it.
+            {MatrixScope m;glTranslatef(0,0,-2.0f);Vehicles::beltLoader(x+6.4f,.95f,x+1.4f,1.95f);}
+            color(.95f,.77f,.25f);paint(x+8,.09f,-3.0f,.10f,11.5f);paint(x+12,.09f,-3.0f,.10f,11.5f);
         }
+        // Baggage service road: a loop from the make-up point (west) past the stands to the cargo side.
+        color(.40f,.45f,.44f);box(-5.4f,.035f,6.4f,93,.05f,4.8f);
+        color(.93f,.93f,.85f);for(int i=0;i<23;++i)paint(-49+i*4,.068f,6.4f,2,.10f);
+        // Belt extension from the outbound belt to the make-up chute above cart B.
+        color(.08f,.15f,.18f);box(-42.3f,1.02f,13.0f,.9f,.05f,7);
+        color(.54f,.61f,.60f);for(int side:{-1,1})box(-42.3f+side*.5f,1.0f,13.0f,.06f,.14f,7);
+        color(.46f,.53f,.53f);for(float z:{10.0f,13.0f,16.0f})box(-42.3f,.5f,z,.7f,1.0f,.3f);
+        {MatrixScope m;glTranslatef(-42.3f,.99f,9.2f);glRotatef(-40,1,0,0);color(.30f,.36f,.37f);box(0,0,0,.9f,.04f,.8f);}
         interior_.drawBridges();
         // Aircraft hangar, service road, back-of-field tower and fuel facilities.
         place(at(-61,-18),[&]{hangar();});
@@ -339,7 +363,7 @@ private:
         color(.47f,.52f,.50f);box(58*sx_,.025f,-9.75f*sz_,35,.05f,25.5f);
         place(at(55,-5),[&]{cargo();});
         for(auto p:AirportOperations::cargoTruckPositions())place(at(p.x,p.y),[]{serviceTruck(1);});
-        place(at(39,-14,90),[]{serviceTruck(2);});
+        place(at(39,-15.5f,90),[]{serviceTruck(2);});
         place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
         // Side route connects the hangar without cutting through parking stalls.
