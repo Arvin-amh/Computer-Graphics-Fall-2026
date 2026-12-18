@@ -25,7 +25,6 @@ public:
         color(.91f,.72f,.29f);paint(53,.31f,45.57f,18,.10f);
         for(float x:{45.5f,50.5f,55.5f,60.5f}){
             color(.88f,.84f,.68f);paint(x-2.35f,.18f,47.2f,.08f,3.1f);
-            at(x,.17f,47.2f,[]{glRotatef(90,0,1,0);sedan();});
         }
         for(float x:{45.f,50.f,55.f,60.f})direction(x,.181f,47.2f,-90);
         for(size_t i:{size_t(17),size_t(21),size_t(25)}){auto d=path[i]-path[i-1];direction(path[i].x,.181f,path[i].y,std::atan2(-d.x,-d.y)*180/kPi);}

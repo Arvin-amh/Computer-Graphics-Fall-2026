@@ -82,7 +82,6 @@ public:
         color(.13f,.32f,.35f);box(24,3.18f,35.25f,7,.15f,2.5f);
         for(float x:{21.2f,26.8f})box(x,1.7f,36.2f,.10f,2.96f,.10f);
         p.signAt("ARRIVALS / PICK-UP","",24,3.3f,36.52f,6.5f,0);
-        for(auto q:bayCars())at(q.x,.24f,q.y,[]{glRotatef(-90,0,1,0);ParkingGarage::drawCar(0);});
         for(float x:{-32.f,13.f}){color(.18f,.31f,.32f);box(x,.64f,35.0f,.45f,.8f,.45f);color(.08f,.15f,.17f);paint(x,1.05f,35.0f,.3f,.2f);}
         for(float x:{-47.f,-8.f,9.f,32.f})lamp(x,44.6f);
         for(float x:{-38.f,-25.f,-21.f,-15.f,-6.f,8.f,22.f,28.f,66.f})at(x,.22f,37.85f,[]{bollard();});

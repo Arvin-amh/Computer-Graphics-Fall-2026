@@ -3,6 +3,7 @@
 #include "Airliner.h"
 #include "CipDecor.h"
 #include "MainTerminalDecor.h"
+#include "FoodCourt.h"
 #include "TaxiRank.h"
 #include "TerminalForecourt.h"
 #include "ParkingGarage.h"
@@ -187,7 +188,8 @@ public:
         out.push_back({{-24.6f,.3f,18.9f},{-24.4f,3.5f,23.4f}});
         out.push_back({{-15.6f,.3f,18.9f},{-15.4f,3.5f,20.3f}});out.push_back({{-15.6f,.3f,21.7f},{-15.4f,3.5f,23.4f}});
         out.push_back({{-24.6f,.3f,23.2f},{-15.4f,3.5f,23.85f}});
-        for(auto q:TaxiRank::occupied())out.push_back({{q.x-q.z/2,.17f,q.y-q.w/2},{q.x+q.z/2,1.50f,q.y+q.w/2}});
+        // Benches facing gate A01 in front of the shop glass.
+        for(float x:{-13.5f,-9.5f})out.push_back({{x-1.6f,4.3f,20.95f},{x+1.6f,5.55f,21.6f}});
         for(float x:{51.4f,60.f})out.push_back({{x-.05f,.30f,44.35f},{x+.05f,2.92f,44.45f}});
         // Merge touching coplanar boxes only when their rectangular union is exact.
         // This changes neither the walkable area nor any collision boundary.
@@ -451,7 +453,7 @@ private:
                 if(i%2==1)at(0,0,-1.4f,[]{InteriorProps::person(0);});
             });
         }
-        // Bags on the feed and outbound belts move: see TerminalFlow.h.
+        // Bags on the feed and outbound belts move: see AirportLife.h.
         MainTerminalDecor::checkInBackdrop(props_);
         at(kInformationX,.3f,kInformationZ,[&]{glRotatef(-90,0,1,0);MainTerminalDecor::desk(props_,"INFORMATION","PASSENGER ASSISTANCE",2.2f);});
         for(int i=0;i<2;++i)at(14.1f,.3f,30.0f+i*2.7f,[&]{glRotatef(-90,0,1,0);
@@ -529,6 +531,8 @@ private:
         label("DUTY FREE","WALK-IN SHOP / CHECKOUT",-4,7.2f,21.9f,10,180);
         MainTerminalDecor::shopProducts(props_);
         at(1,4.3f,24,[&]{glRotatef(180,0,1,0);MainTerminalDecor::desk(props_,"CHECKOUT","PAY HERE",2.4f);});
+        // Waiting benches for gate A01 along the shop glass, facing the gate.
+        for(float x:{-13.5f,-9.5f})at(x,4.3f,21.25f,[]{glRotatef(180,0,1,0);MainTerminalDecor::bench();});
         for(int i=0;i<3;++i){float x=gateX(i);
             at(x-2.4f,4.3f,17.8f,[&,i]{MainTerminalDecor::desk(props_,"GATE A0"+std::to_string(i+1),"FINAL DOCUMENT CHECK",2.2f);});
             for(int side:{-1,1}){color(.24f,.45f,.47f);box(x+side*1.25f,5.15f,16,.14f,1.7f,.6f);color(.20f,.80f,.43f);box(x+side*1.25f,6.05f,16,.16f,.10f,.15f);}
@@ -586,8 +590,8 @@ private:
     static void exchangeGlass(){GlassScope glass;glColor4f(.32f,.65f,.73f,.16f);glBegin(GL_QUADS);
         for(float x:{-22.2f,-18.1f}){glVertex3f(x-1.45f,1.65f,23.32f);glVertex3f(x+1.45f,1.65f,23.32f);glVertex3f(x+1.45f,2.75f,23.32f);glVertex3f(x-1.45f,2.75f,23.32f);}glEnd();}
     void foodCourt()const{
-        MainTerminalDecor::foodCourt(props_,diningPositions());
-        for(float x:{-27.f,-14.f,0.f,12.f})arrow(x,8.325f,22,-90,{.20f,.65f,.96f});
+        FoodCourt::draw(props_);
+        for(float x:{-30.f,-14.f,2.f})arrow(x,8.325f,FoodCourt::kWalkway,-90,{.20f,.65f,.96f});
     }
     static void shopGlass(){GlassScope glass;glColor4f(.37f,.65f,.68f,.13f);
         for(auto a:std::array<glm::vec2,2>{{{-16,-6},{-2,4}}})face({{a.x,5.2f,22.01f},{a.y,5.2f,22.01f},{a.y,7.1f,22.01f},{a.x,7.1f,22.01f}});
@@ -616,14 +620,13 @@ private:
             glEnd();color(.48f,.57f,.57f);glNormal3f(std::cos((a+b)/2),0,end*std::sin((a+b)/2));glBegin(GL_QUADS);
             glVertex3f(oa.x,.33f,oa.z);glVertex3f(ob.x,.33f,ob.z);glVertex3f(ob.x,.95f,ob.z);glVertex3f(oa.x,.95f,oa.z);glEnd();
         }
-        // Bags circulate on the belt: see TerminalFlow.h.
+        // Bags circulate on the belt: see AirportLife.h.
         label("RECLAIM 0"+std::to_string(n),n==1?"AP101 / BAGGAGE":"AP203 / BAGGAGE",0,3.0f,0,4.1f);
     }
     void reclaimLoading()const{
         for(auto b:reclaimFeeds()){
             color(.08f,.15f,.18f);box(b.x,.965f,b.y,b.z-.10f,.025f,b.w-.10f);
             for(int side:{-1,1}){color(.54f,.61f,.60f);box(b.x+side*.63f,.98f,b.y,.055f,.12f,b.w);}
-            at(b.x,.99f,10.5f,[]{glScalef(.68f,.68f,.68f);InteriorProps::bag(.65f,.32f,.20f);});
             color(.46f,.53f,.53f);box(b.x,.5f,10.2f,2.4f,.2f,1.8f);
         }
         label("BAGGAGE LOADING","STAFF ONLY / TO RECLAIM",23,3.0f,11,7,180);
