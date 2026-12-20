@@ -28,7 +28,26 @@ public:
     static float gateX(int i){return gateCenters()[i];}
     static float counterX(int i){return -5.0f+i*8;}
     static int counterNumber(int i){return i+2;}
-    static constexpr float kInformationX=-25.2f,kInformationZ=31.9f;
+    static constexpr float kInformationX=-25.9f,kInformationZ=32.4f;
+    // Departures passport booth on the north side of the L1 route, between security and the hall.
+    static constexpr float kPassportX=-22.2f,kPassportZ=16.2f;
+    // Every staffed desk: where its agent stands (behind it) and which way they face.
+    struct StaffPost{glm::vec3 p;float heading;};
+    static std::vector<StaffPost> staffPosts(){
+        std::vector<StaffPost> v;
+        for(int i=0;i<kCheckInCount;++i)v.push_back({{counterX(i)-.3f,.3f,kCounterZ-1.25f},0});
+        v.push_back({{kInformationX,.3f,kInformationZ+1.0f},180});
+        v.push_back({{16.2f,.3f,32},90});                       // ground transport
+        for(float x:{-22.2f,-18.1f})v.push_back({{x-.2f,.3f,22.4f},0});   // currency exchange
+        v.push_back({{-17.4f,.3f,31.1f},0});                     // entry x-ray
+        v.push_back({{-24.6f,4.3f,19.6f},180});                  // L1 security, after the detector
+        v.push_back({{kPassportX,4.3f,kPassportZ-1.05f},0});
+        v.push_back({{1,4.3f,25.15f},180});                      // duty-free checkout
+        for(float x:gateCenters())v.push_back({{x-2.4f,4.3f,16.65f},0});
+        v.push_back({{27.25f,4.3f,30},90});                      // arrivals passport
+        v.push_back({{47.65f,.3f,30.5f},90});                    // CIP reception
+        return v;
+    }
     static std::vector<Flight> flights(){
         std::vector<Flight> v{{-34,30.5f,.3f,-1,0,0},{32,27.3f,.3f,-1,0,0,20,3.0f},{20,31,4.3f,-1,0,1}};
         for(int f=0;f<kCipFloors-1;++f){
@@ -164,12 +183,13 @@ public:
         }
         for(float x:gateCenters())for(int side:{-1,1})out.push_back({{x+side*1.4f-.04f,4.3f,11},{x+side*1.4f+.04f,6.5f,14.2f}});
         // One occupied booth volume covers the desk and checkpoint partition to its rear.
-        out.push_back({{26.7f,4.3f,28.9f},{28.6f,7.8f,30.65f}});
+        out.push_back({{26.9f,4.3f,29.1f},{28.95f,7.8f,30.85f}});
         // Baggage ports are service openings; passengers enter through the east-side reclaim door.
         out.push_back({{15,.3f,17.9f},{29.9f,4,18.1f}});
         for(float x:reclaimCenters())out.push_back({{x-2.4f,.3f,18.1f},{x+2.4f,1.0f,27}});
         for(int i=0;i<2;++i){float z=30.0f+i*2.7f;out.push_back({{13.7f,.3f,z-.45f},{14.5f,1.7f,z+.45f}});}
-        out.push_back({{kInformationX-.7f,.3f,kInformationZ-1.2f},{kInformationX+.7f,1.55f,kInformationZ+1.2f}}); // information desk in the corner west of entry screening
+        out.push_back({{kInformationX-1.15f,.3f,kInformationZ-.65f},{kInformationX+1.15f,1.55f,kInformationZ+1.5f}}); // information desk and the agent behind it
+        out.push_back({{kPassportX-1.3f,4.3f,kPassportZ-1.6f},{kPassportX+1.3f,5.55f,kPassportZ+.62f}}); // departures passport booth
         out.push_back({{34.8f,4.3f,27.86f},{40.2f,6.5f,27.94f}});
         out.push_back({{34.8f,4.3f,31.06f},{40.2f,6.5f,31.14f}});
         out.push_back({{-39.8f,.3f,17.66f},{-28.0f,3.55f,17.74f}}); // glass at final baggage exit only
@@ -438,48 +458,33 @@ private:
         }
         for(int i=0;i<s.steps;++i){color(.89f,.71f,.25f);paint(s.x,s.base+(i+1)*s.rise+.023f,s.z+s.direction*i*s.tread,s.width,.045f);}
     }
-    // Draw signs and arrowheads ABOVE their route; never across a doorway at eye level.
-    static void arrow(float x,float y,float z,float yaw,glm::vec3 c,float length=1.5f){
-        MatrixScope m;glTranslatef(x,y,z);glRotatef(yaw,0,1,0);glDisable(GL_LIGHTING);color(c.x,c.y,c.z);
-        paint(0,.008f,0,.16f,length);glNormal3f(0,1,0);glBegin(GL_TRIANGLES);glVertex3f(0,.018f,-length*.9f);glVertex3f(-.48f,.018f,-length*.3f);glVertex3f(.48f,.018f,-length*.3f);glEnd();glEnable(GL_LIGHTING);
-    }
     void ground()const{
         for(int i=0;i<kCheckInCount;++i){float x=counterX(i);
             at(x,.3f,kCounterZ,[&,i]{
-                color(.43f,.31f,.21f);box(0,1.23f,0,3.55f,.10f,1.3f);at(-.9f,1.28f,0,[]{InteriorProps::monitor();});
+                color(.43f,.31f,.21f);box(0,1.23f,0,3.55f,.10f,1.3f);at(-.9f,1.28f,0,[]{glRotatef(180,0,1,0);InteriorProps::monitor();});
                 color(.14f,.27f,.30f);box(.9f,1.3f,.15f,.45f,.06f,.35f);
                 label("CHECK-IN "+std::to_string(counterNumber(i)),i==0?"ECONOMY":"BUSINESS / PRIORITY",0,2.1f,-.1f,4.5f);
                 at(0,0,3.2f,[]{InteriorProps::queue(3.4f,4);});
-                if(i%2==1)at(0,0,-1.4f,[]{InteriorProps::person(0);});
             });
         }
         // Bags on the feed and outbound belts move: see AirportLife.h.
         MainTerminalDecor::checkInBackdrop(props_);
-        at(kInformationX,.3f,kInformationZ,[&]{glRotatef(-90,0,1,0);MainTerminalDecor::desk(props_,"INFORMATION","PASSENGER ASSISTANCE",2.2f);});
+        at(kInformationX,.3f,kInformationZ,[&]{glRotatef(180,0,1,0);MainTerminalDecor::desk(props_,"INFORMATION","PASSENGER ASSISTANCE",2.2f);});
         for(int i=0;i<2;++i)at(14.1f,.3f,30.0f+i*2.7f,[&]{glRotatef(-90,0,1,0);
             color(.58f,.65f,.64f);box(0,.7f,0,.65f,1.4f,.6f);at(0,1.25f,0,[]{InteriorProps::monitor();});
             label("SELF CHECK-IN","PRINT BOARDING PASS",0,1.95f,0,2.1f);
         });
         exchange();
         entrySecurity();
-        label("ENTRY SECURITY","BAGGAGE / BODY CHECK",-18,3.2f,33.2f,8);
         MainTerminalDecor::groundSeating(props_);
-        label("AFTER CHECK-IN","DEPARTURES / LEVEL 1",-34,3.15f,31.8f,7);
-        // Gold: screening -> check-in. Blue: only the onward route after check-in.
-        arrow(-18,.325f,33.3f,0,{.96f,.69f,.13f},.55f);arrow(-17.6f,.325f,32.2f,-90,{.96f,.69f,.13f});
-        arrow(-14,.325f,32.5f,-90,{.96f,.69f,.13f});
-        for(int i=0;i<kCheckInCount;++i)arrow(counterX(i),.325f,25.1f,0,{.96f,.69f,.13f});
-        label("CHECK-IN 2-4 / BAG DROP","BEFORE DEPARTURES UPSTAIRS",-5,3.2f,31.3f,9,0);
-        label("DEPARTURES / SECURITY","AFTER CHECK-IN / WEST STAIR",-5,3.2f,31.15f,9,180);
-        for(float x:{-16.0f,-23.0f,-29.0f})arrow(x,.325f,28.4f,90,{.20f,.65f,.96f});
-        arrow(-30,.325f,30.5f,180,{.20f,.65f,.96f});arrow(-32,.325f,31.5f,90,{.20f,.65f,.96f});
+        label("AFTER CHECK-IN","DEPARTURES / LEVEL 1",-34,3.15f,31.8f,7,180);
+        label("CHECK-IN 2-4 / BAG DROP","BEFORE DEPARTURES UPSTAIRS",-5,3.2f,29.1f,9,0);
+        label("DEPARTURES / SECURITY","AFTER CHECK-IN / WEST STAIR",-5,3.2f,28.95f,9,180);
         label("BAGGAGE RECLAIM","AFTER PASSPORT",30.05f,3.2f,28,3.5f,90);
         for(int i=0;i<2;++i)at(reclaimCenters()[i],0,23,[&,i]{carousel(i+1);});
         reclaimLoading();
         label("NOTHING TO DECLARE","GREEN CHANNEL",20,3.2f,28.65f,4.4f,180);
         label("GOODS TO DECLARE","RED CHANNEL",27.2f,3.2f,28.65f,4.4f,180);
-        for(auto p:std::array<glm::vec3,7>{{{32,28.5f,90},{30.5f,28,90},{28.8f,28,90},{23,25,180},{23,27.8f,90},{20,28.4f,180},{24,32,180}}})arrow(p.x,.325f,p.y,p.z,{.15f,.75f,.58f});
-        arrow(27.2f,.325f,28.2f,180,{.85f,.25f,.18f});
         at(17.3f,.3f,32,[&]{glRotatef(90,0,1,0);MainTerminalDecor::desk(props_,"GROUND TRANSPORT","TAXI / BUS / CAR RENTAL",2.2f);});
         label("ARRIVALS EXIT","MEETING / GROUND TRANSPORT",24,3.2f,33.7f,7,180);
         at(30,.3f,31,[]{InteriorProps::trolley();});
@@ -504,9 +509,8 @@ private:
             color(.55f,.66f,.66f);box(-1.05f,1.15f,0,.12f,2.3f,.5f);box(1.05f,1.15f,0,.12f,2.3f,.5f);box(0,2.35f,0,2.2f,.14f,.5f);
         });
         screeningBeltDetails(-15,.3f,30.05f);
-        at(-17.4f,.3f,31.1f,[]{InteriorProps::person(0);});
         label("LUGGAGE X-RAY","PLACE BAGS / TRAYS",-18.3f,3.1f,29.6f,4);
-        label("COLLECT LUGGAGE","AFTER BODY SCREENING",-12.6f,2.85f,30.05f,3.2f,90);
+        label("COLLECT LUGGAGE","AFTER BODY SCREENING",-12.6f,2.85f,30.05f,3.2f,-90);
         label("BODY SCREENING","EXIT TO CHECK-IN HALL",kBodyGateX,3.1f,32.2f,5,-90);
     }
     void bagGlass()const{
@@ -524,10 +528,9 @@ private:
         });
         screeningBeltDetails(-27,4.3f,21);
         label("LUGGAGE X-RAY","PLACE BAGS / TRAYS",-29.2f,6.85f,21,3.2f,-90);
-        label("COLLECT LUGGAGE","AFTER BODY SCREENING",-24.6f,6.85f,21,3.2f,90);
+        label("COLLECT LUGGAGE","AFTER BODY SCREENING",-24.6f,6.85f,21.4f,3.2f,-90);
         label("PASSPORT CONTROL","ALL PASSPORTS / CITIZENS",-20,7.2f,18,7,-90);
-        at(-22,4.3f,25,[&]{MainTerminalDecor::desk(props_,"PASSPORT","DOCUMENT READER",2.5f);});
-        at(-24,4.3f,15.3f,[]{InteriorProps::person(0);});
+        at(kPassportX,4.3f,kPassportZ,[&]{MainTerminalDecor::desk(props_,"PASSPORT","DOCUMENT READER",2.5f);});
         label("DUTY FREE","WALK-IN SHOP / CHECKOUT",-4,7.2f,21.9f,10,180);
         MainTerminalDecor::shopProducts(props_);
         at(1,4.3f,24,[&]{glRotatef(180,0,1,0);MainTerminalDecor::desk(props_,"CHECKOUT","PAY HERE",2.4f);});
@@ -537,18 +540,14 @@ private:
             at(x-2.4f,4.3f,17.8f,[&,i]{MainTerminalDecor::desk(props_,"GATE A0"+std::to_string(i+1),"FINAL DOCUMENT CHECK",2.2f);});
             for(int side:{-1,1}){color(.24f,.45f,.47f);box(x+side*1.25f,5.15f,16,.14f,1.7f,.6f);color(.20f,.80f,.43f);box(x+side*1.25f,6.05f,16,.16f,.10f,.15f);}
             label("A0"+std::to_string(i+1),"BOARDING / SCAN PASS",x,7.2f,16.15f,5);
-
-            arrow(x,4.325f,18.8f,0,{.20f,.65f,.96f});
         }
-        for(float x:{-33.0f,-30.0f,-24.0f,-17.0f,-9.0f,0.0f,9.0f,18.0f})arrow(x,4.325f,18, -90,{.20f,.65f,.96f});
-        for(float z:{20.0f,23.0f,27.0f,30.0f})arrow(16,4.325f,z,180,{.96f,.69f,.13f});
         waitingLounge();
-        label("FOOD COURT - LEVEL 2","EAST STAIR / TABLES / CAFE",20,7.2f,32.5f,9);
-        at(27.75f,4.3f,30,[&]{MainTerminalDecor::desk(props_,"PASSPORT","ARRIVALS",1.5f);});
-        label("ARRIVAL PASSPORT","CHECK DOCUMENTS FIRST",27.75f,7.0f,30,3.0f);
-        label("TO ARRIVALS STAIRS","AFTER PASSPORT CHECK",29.2f,7.0f,29,3.0f);
-        label("BAGGAGE DOWN","STAIRS TO RECLAIM",32,7.0f,17.0f,4,-90);
-        for(auto p:std::array<glm::vec3,4>{{{25,31.5f,-90},{29.2f,27,0},{28.4f,22,0},{28.4f,17,-90}}})arrow(p.x,4.325f,p.y,p.z,{.15f,.75f,.58f});
+        label("FOOD COURT - LEVEL 2","EAST STAIR / TABLES / CAFE",16.4f,7.2f,32.5f,9,180);
+        // Officer on the west side; passengers stop at x 29.4 facing west.
+        at(28.3f,4.3f,30,[&]{glRotatef(90,0,1,0);MainTerminalDecor::desk(props_,"PASSPORT","ARRIVALS",1.5f);});
+        label("ARRIVAL PASSPORT","CHECK DOCUMENTS FIRST",27.0f,7.0f,32.6f,3.0f,180);
+        label("TO ARRIVALS STAIRS","AFTER PASSPORT CHECK",28.3f,7.0f,29.15f,3.0f);
+        label("BAGGAGE DOWN","STAIRS TO RECLAIM",30.6f,7.0f,16.25f,4);
     }
     void waitingLounge()const{
         for(float x:{8.0f,11.5f})for(float z:{25.0f,30.0f}){
@@ -578,7 +577,7 @@ private:
         box(-20,3.2f,23.3f,9,.6f,.2f);box(-20,.75f,23.3f,9,.9f,.2f);
         color(.16f,.32f,.36f);box(-20,3.55f,21.1f,9.2f,.12f,4.6f);
         for(float x:{-22.2f,-18.1f})at(x,.3f,23.4f,[&]{
-            color(.42f,.32f,.23f);box(0,.94f,0,3.0f,.1f,.7f);at(-.7f,1.0f,-.5f,[]{InteriorProps::monitor();});
+            color(.42f,.32f,.23f);box(0,.94f,0,3.0f,.1f,.7f);at(-.7f,1.0f,-.5f,[]{glRotatef(180,0,1,0);InteriorProps::monitor();});
             color(.15f,.28f,.32f);box(.8f,1.0f,.10f,.45f,.05f,.3f);
             for(int side:{-1,1})box(side*1.5f,2.05f,-.1f,.06f,1.9f,.06f);
             at(0,.35f,.36f,[&]{props_.board("BUY / SELL","USD EUR IRR",2.7f,.55f);});
@@ -591,7 +590,6 @@ private:
         for(float x:{-22.2f,-18.1f}){glVertex3f(x-1.45f,1.65f,23.32f);glVertex3f(x+1.45f,1.65f,23.32f);glVertex3f(x+1.45f,2.75f,23.32f);glVertex3f(x-1.45f,2.75f,23.32f);}glEnd();}
     void foodCourt()const{
         FoodCourt::draw(props_);
-        for(float x:{-30.f,-14.f,2.f})arrow(x,8.325f,FoodCourt::kWalkway,-90,{.20f,.65f,.96f});
     }
     static void shopGlass(){GlassScope glass;glColor4f(.37f,.65f,.68f,.13f);
         for(auto a:std::array<glm::vec2,2>{{{-16,-6},{-2,4}}})face({{a.x,5.2f,22.01f},{a.y,5.2f,22.01f},{a.y,7.1f,22.01f},{a.x,7.1f,22.01f}});
@@ -651,7 +649,7 @@ private:
         }
     }
     void exteriorSigns()const{
-        label("AP INTERNATIONAL AIRPORT","CHECK-IN / DEPARTURES",-18,3.4f,36.1f,12);
+        label("AP INTERNATIONAL AIRPORT","ENTRY SECURITY / CHECK-IN / DEPARTURES",-18,3.4f,36.1f,12);
         label("BAGGAGE OUT","STAFF ONLY / AIRSIDE",-40.2f,2.5f,16.5f,5,-90);
         at(37.5f,4.3f,29.5f,[]{glRotatef(90,0,1,0);bridge(5.4f,3.2f,0,false);});
         label("CIP CONNECTION","PASS CHECK",34.8f,7.2f,29.5f,6,-90);

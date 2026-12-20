@@ -13,7 +13,7 @@ public:
     }
     static void ground(const InteriorProps& p){
         rug(54,.313f,31.8f,4.3f,3.8f);
-        at(48.4f,.3f,30.5f,[&]{glRotatef(90,0,1,0);desk(p,"","",2.6f);});
+        at(48.4f,.3f,30.5f,[&]{glRotatef(90,0,1,0);desk(p,"","",2.6f,true);});
         color(.42f,.31f,.21f);box(47.25f,1.95f,30.5f,.1f,3.2f,5.5f);
         for(int i=0;i<6;++i){color(.60f,.46f,.29f);box(47.33f,1.95f,28.1f+i*.9f,.08f,3.1f,.08f);}
         p.signAt("CIP RECEPTION","AP PRIVATE LOUNGE",47.42f,2.4f,30.5f,4.3f,90);
@@ -105,9 +105,9 @@ private:
     static void chair(){color(.25f,.39f,.39f);box(0,.48f,0,.67f,.19f,.67f);box(0,.96f,-.28f,.67f,.80f,.14f);
         color(.53f,.48f,.38f);box(0,.23f,0,.12f,.46f,.5f);}
     static void table(float w,float d){color(.52f,.38f,.25f);box(0,.76f,0,w,.10f,d);color(.36f,.40f,.38f);box(0,.36f,0,w*.55f,.72f,.12f);}
-    static void desk(const InteriorProps& p,const std::string& name,const std::string& detail,float w){
+    static void desk(const InteriorProps& p,const std::string& name,const std::string& detail,float w,bool staffed=false){
         color(.76f,.74f,.65f);box(0,.54f,0,w,1.08f,.85f);color(.43f,.31f,.21f);box(0,1.11f,0,w+.1f,.09f,.95f);
-        at(-w*.24f,1.16f,0,[]{InteriorProps::monitor();});if(!name.empty())p.signAt(name,detail,0,2.1f,-.1f,w+1);
+        at(-w*.24f,1.16f,0,[staffed]{if(staffed)glRotatef(180,0,1,0);InteriorProps::monitor();});if(!name.empty())p.signAt(name,detail,0,2.1f,-.1f,w+1);
     }
     static void washroom(){
         color(.85f,.85f,.76f);box(-.8f,.28f,0,.55f,.56f,.75f);box(-.8f,.72f,-.28f,.55f,.75f,.18f);

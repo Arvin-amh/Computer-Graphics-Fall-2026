@@ -22,7 +22,7 @@ public:
         color(.76f,.74f,.65f);box(0,.55f,0,w,1.10f,1.1f);
         color(.43f,.31f,.21f);box(0,1.14f,0,w+.12f,.09f,1.24f);
         color(.25f,.39f,.39f);box(0,.56f,.56f,w-.25f,.76f,.035f);
-        at(-w*.25f,1.19f,0,[]{InteriorProps::monitor();});
+        at(-w*.25f,1.19f,0,[]{glRotatef(180,0,1,0);InteriorProps::monitor();});   // screen faces the agent
         color(.28f,.36f,.34f);box(w*.26f,1.20f,.2f,.5f,.045f,.38f);
         p.signAt(name,detail,0,1.92f,-.25f,w+1);
     }
@@ -33,7 +33,7 @@ public:
             color(.60f,.48f,.31f);for(int j=0;j<5;++j)box(x-1.5f+j*.75f,2.05f,19.0f,.045f,3.15f,.04f);
             color(.25f,.39f,.39f);box(x,.85f,22.12f,3.1f,.78f,.035f);
         }
-        p.signAt("AP AIRPORT / CHECK-IN","TICKETS / BAG DROP / ASSISTANCE",-14,3.15f,19.1f,8);
+        p.signAt("AP AIRPORT / CHECK-IN","TICKETS / BAG DROP / ASSISTANCE",-11,3.15f,19.1f,8);
         color(.42f,.31f,.21f);box(-24.15f,2.0f,31.8f,.08f,3.25f,3.8f);
         p.signAt("WELCOME TO AP","INFORMATION",-24.22f,2.95f,31.8f,3.2f,-90);
         // A low stone border distinguishes the staff gallery from the public hall.

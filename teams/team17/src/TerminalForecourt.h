@@ -54,8 +54,6 @@ public:
         color(.95f,.94f,.84f);for(int i=0;i<9;++i)paint(-4.2f+i*.7f,.24f,46.5f,.32f,1.4f);
         color(.88f,.79f,.51f);paint(-6,.232f,45.75f,.25f,1.5f);paint(2.85f,.232f,46.5f,2.7f,.25f);
         color(.93f,.91f,.80f);for(int i=0;i<4;++i)paint(-3.1f,.18f,47.7f+i*.18f,2.3f,.11f);
-        for(float x:{9.f,24.f,41.f,59.f})arrow(x,42.75f,-90);
-        for(float x:{-43.f,-25.f,13.f,32.f,63.f})arrow(x,39.75f,90);
         // Lay-bys have dashed separators, blue trim and clear passenger-side exits.
         for(auto q:layBys()){
             color(.85f,.85f,.74f);for(float x=q.x-q.z/2+.5f;x<q.x+q.z/2;x+=1.4f)paint(x,.24f,38.15f,.7f,.09f);
@@ -103,7 +101,6 @@ private:
         color(.62f,.65f,.59f);face({{a,.16f,z},{b,.16f,z},{b,.28f,z},{a,.28f,z}});
         color(.87f,.86f,.76f);paint((a+b)/2,.28f,z,b-a,.12f);
     }
-    static void arrow(float x,float z,float yaw){at(x,.18f,z,[&]{glRotatef(yaw,0,1,0);color(.93f,.90f,.77f);paint(0,0,0,.16f,1.0f);face({{0,0,-.95f},{-.37f,0,-.25f},{.37f,0,-.25f}});});}
     static void tree(float height){
         color(.31f,.25f,.18f);closedCylinder(.14f,height*.62f,6);
         const glm::vec2 rings[]={{.45f,.34f},{.60f,1.15f},{.77f,1.65f},{.93f,1.10f},{1,.05f}};

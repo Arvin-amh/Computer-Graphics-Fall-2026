@@ -6,10 +6,12 @@ public:
     struct Run{float x0,z0,x1,z1;};
     struct Solid{glm::vec3 a,b;};
     static constexpr float kCargoGateX=74,kCargoGateZ=28,kCargoGateWidth=7;
+    // On the grass in front of the garage, clear of the baggage-train lane at z 7.9.
+    static constexpr float kServiceZ=9.5f;
     // The cargo forecourt is inside airside. Its checkpoint crosses the straight
     // east road beside CIP, leaving the truck bays and their turning aisle open.
-    static std::vector<Run> runs(){return {{-79,-49,79,-49},{-79,-49,-79,8},{79,-49,79,kCargoGateZ},
-        {-79,8,-69,8},{-63,8,-44,8},{-44,8,-44,19},{-44,19,-40,19},
+    static std::vector<Run> runs(){return {{-79,-49,79,-49},{-79,-49,-79,kServiceZ},{79,-49,79,kCargoGateZ},
+        {-79,kServiceZ,-69,kServiceZ},{-63,kServiceZ,-44,kServiceZ},{-44,kServiceZ,-44,19},{-44,19,-40,19},
         {35,14,35,18},{35,18,70.5f,18},{70.5f,18,70.5f,kCargoGateZ},{77.5f,kCargoGateZ,79,kCargoGateZ}};}
     static std::vector<Solid> collisionLayout(){std::vector<Solid> v;for(auto r:runs())v.push_back({{std::min(r.x0,r.x1)-.10f,0,std::min(r.z0,r.z1)-.10f},{std::max(r.x0,r.x1)+.10f,3.2f,std::max(r.z0,r.z1)+.10f}});return v;}
     void init(Context& ctx){
@@ -37,7 +39,7 @@ public:
             glPushAttrib(GL_ENABLE_BIT|GL_CURRENT_BIT);glDisable(GL_LIGHTING);color(.46f,.57f,.57f);glBegin(GL_LINES);
             for(float y:{.6f,2.72f,3.02f}){glVertex3f(a.x,y,a.z);glVertex3f(b.x,y,b.z);}glEnd();glPopAttrib();
         }
-        gate(p,-66,8,6,"SERVICE GARAGE","AIRPORT STAFF ONLY");
+        gate(p,-66,kServiceZ,6,"SERVICE GARAGE","AIRPORT STAFF ONLY");
         gate(p,kCargoGateX,kCargoGateZ,kCargoGateWidth,"CARGO / AIRSIDE","CONTROLLED VEHICLE ACCESS",true);
     }
     void garageScreens()const{

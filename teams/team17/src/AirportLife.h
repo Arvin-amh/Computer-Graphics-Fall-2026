@@ -245,6 +245,15 @@ private:
             while (s.t < b) { s.hold(uni(6, 14), Pose::kStand, 0); s.hold(uni(2, 4), Pose::kBrowse, 0, 2); }
             addPerson(std::move(p));
         }
+        // One agent behind every staffed desk, in the blue airport uniform
+        // (shirt 1, dark trousers), facing the customer side of the counter.
+        int m = 0;
+        for (const auto& post : TerminalInterior::staffPosts()) {
+            Plan p; p.look = 1 + 32 * (m++ % 31);
+            PlanBuilder s(p, a, post.p, placeOf(post.p));
+            while (s.t < b) { s.hold(uni(8, 18), Pose::kStand, post.heading); s.hold(uni(2, 4), Pose::kBrowse, post.heading, 2); }
+            addPerson(std::move(p));
+        }
     }
 
     // ------------------------------------------------------------ flights
@@ -680,7 +689,18 @@ private:
     static std::vector<glm::vec3> toStairAndL1(int r) {
         const float l = lane(r), sx = -34.0f + l * .9f;
         return {{-29.5f, .3f, 26.2f + l * .6f}, {-31.0f, .3f, 31.8f + l * .3f}, {sx, .3f, 31.6f}, {sx, .3f, 30.8f}, {sx, 4.3f, 20.8f}, {sx, 4.3f, 19.9f},
-                {-29.0f, 4.3f, 18.0f + l * .5f}, {-21.0f, 4.3f, 18.0f + l * .5f}, {-18.5f, 4.3f, 19.4f + l * .5f}, {-17.3f, 4.3f, 20.3f}};
+                {-29.0f, 4.3f, 18.0f + l * .5f}, {TerminalInterior::kPassportX, 4.3f, 18.0f + l * .5f}};
+    }
+    // After the passport booth: through the door into the airside hall.
+    static std::vector<glm::vec3> afterPassport(int r) {
+        const float l = lane(r);
+        return {{-18.5f, 4.3f, 19.4f + l * .5f}, {-17.3f, 4.3f, 20.3f}};
+    }
+    static constexpr float kPassportStop = 2.5f;
+    void upThroughPassport(PlanBuilder& b, int r, float pace) {
+        b.go(toStairAndL1(r), pace);
+        b.hold(kPassportStop, Pose::kStand, 180);   // facing the officer at the booth
+        b.go(afterPassport(r), pace);
     }
     float toQueue(int r, float pace) const {
         std::vector<Waypoint> w; for (auto q : doorToScreening(r)) w.push_back({q, kHiddenPlace, pace});
@@ -690,7 +710,8 @@ private:
     float toPassport(int r, float pace) const {
         std::vector<Waypoint> w; for (auto q : doorToScreening(r)) w.push_back({q, kHiddenPlace, pace});
         for (auto q : toStairAndL1(r)) w.push_back({q, kHiddenPlace, std::abs(q.y - w.back().p.y) > .5f ? pace * .55f : pace});
-        return PlanBuilder::duration(doorToScreening(r).front(), w);
+        for (auto q : afterPassport(r)) w.push_back({q, kHiddenPlace, pace});
+        return PlanBuilder::duration(doorToScreening(r).front(), w) + kPassportStop;
     }
 
     // ----------------------------------------------------------- traffic
@@ -872,7 +893,7 @@ private:
                     p.queue = b.t;
                 } else {
                     b.go({{-14.5f, .3f, 28.0f}, {-16.0f, .3f, 26.2f + lane(f.stand) * .6f}}, p.pace);
-                    b.go(toStairAndL1(f.stand), p.pace);
+                    upThroughPassport(b, f.stand, p.pace);
                     airside(p, f, b);
                 }
             }
@@ -915,7 +936,7 @@ private:
                     b.hold(uni(6, 10), Pose::kStand, 180);
                     b.go({{x - 1.0f, .3f, 26.2f + lane(f.stand) * .6f}}, p.pace);
                 } else b.go({{-16.0f, .3f, 26.2f + lane(f.stand) * .6f}}, p.pace);
-                b.go(toStairAndL1(f.stand), p.pace);
+                upThroughPassport(b, f.stand, p.pace);
                 airside(p, f, b);
             }
             // 3. Close the main door after the last passenger has passed it.
