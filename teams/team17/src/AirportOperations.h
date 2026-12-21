@@ -43,6 +43,12 @@ public:
         }
         color(.72f,.76f,.71f);box(10.8f,3.95f,10,1.6f,2.1f,.4f);
         color(.16f,.32f,.37f);box(0,5.2f,0,27,.4f,21);
+        label("CARGO WAREHOUSE","RECEIVE - SORT - AIRSIDE",0,5.65f,10.5f,15);
+        label("01 RECEIVING","LOADING BAY",-3.5f,3.1f,10.3f,4);label("02 DISPATCH","LOADING BAY",3.5f,3.1f,10.3f,4);
+        label("STAFF","ENTRANCE",10.8f,3.25f,10.3f,1.6f);
+    }
+    // Everything indoors. It can be seen only through the doors of the front wall (local z 10).
+    void cargoInterior()const{
         // One continuous rear pallet rack: three bays, two shelf levels, loaded cartons.
         for(int i=0;i<4;++i){color(.20f,.35f,.40f);for(int side:{-1,1})box(-11.4f+i*7.6f,1.95f,-7.0f+side*2.0f,.12f,3.3f,.12f);}
         for(float h:{.55f,2.15f}){
@@ -56,9 +62,6 @@ public:
         color(.82f,.65f,.37f);box(-9,.8f,3.8f,1.5f,.4f,1.0f);
         color(.90f,.73f,.28f);for(int side:{-1,1})box(side*6.8f,.315f,1.6f,.10f,.025f,10.2f);
         for(int i=0;i<5;++i)box(-10+i*5,.315f,-4.4f,2.5f,.025f,.12f);
-        label("CARGO WAREHOUSE","RECEIVE - SORT - AIRSIDE",0,5.65f,10.5f,15);
-        label("01 RECEIVING","LOADING BAY",-3.5f,3.1f,10.3f,4);label("02 DISPATCH","LOADING BAY",3.5f,3.1f,10.3f,4);
-        label("STAFF","ENTRANCE",10.8f,3.25f,10.3f,1.6f);
         label("PALLET STORAGE","KEEP CENTRAL AISLE CLEAR",0,3.8f,-5.0f,10);
         color(.82f,.83f,.68f);for(float z:{-2.0f,5.0f})box(0,4.88f,z,8,.06f,.14f);
     }

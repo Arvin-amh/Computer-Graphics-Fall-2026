@@ -26,7 +26,7 @@ public:
         box(-76,.3f,35.9f,-54.9f,7.85f,36.1f); // front guard also encloses the P1-to-P2 turning landing
         box(-61.6f,.3f,10.5f,-61.4f,3.5f,16);
         box(-61.6f,.3f,16,-61.4f,7.85f,33);box(-61.6f,.3f,33,-61.4f,3.5f,36);
-        box(-48.4f,.3f,6,-48.2f,7.85f,40);
+        box(-48.4f,.3f,9.5f,-48.2f,7.85f,38);box(-48.4f,6.7f,6,-48.2f,7.85f,9.5f);
         box(-55.0f,.3f,16,-54.8f,7.85f,38);
         for(auto r:ramps())for(int i=0;i<8;++i){float from=r.base<1?16.f:12.f,to=r.base<1?38.f:33.f;float z0=from+i*(to-from)/8,z1=from+(i+1)*(to-from)/8,top=rampHeight(z0,r.base);
             box(r.x-3.3f,top-.4f,z0,r.x+3.3f,top,z1);

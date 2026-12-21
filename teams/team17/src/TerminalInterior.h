@@ -279,7 +279,7 @@ private:
         level=3;add(-2.5f,12.45f,24,77,.3f,22,{.10f,.30f,.35f},false);
         for(int i=0;i<9;++i)add(-36+i*8,12.83f,24,.16f,.45f,22,{.91f,.63f,.22f},false);
         level=0;add(-18,3.4f,36,14,.20f,4,{.11f,.31f,.36f},false);
-        for(int s:{-1,1})add(-18+s*6,1.65f,37,.16f,3.3f,.16f,rail);
+        for(int s:{-1,1})add(-18+s*6,1.65f,35.5f,.16f,3.3f,.16f,rail);   // clear of cars pulling into the lay-by
         // Ground: publicly accessible west stairs, baggage handling behind check-in.
         wallV(-28,14.2f,kBagWallZ,.3f,3.7f,{{16.5f,1.5f,1.95f}});
         wallV(15,14.2f,34,.3f,3.7f,{});

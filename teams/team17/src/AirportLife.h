@@ -89,18 +89,23 @@ public:
             train_[r].sigma = train_[r].track.sAt(t);
         }
     }
+    static constexpr int kPeopleBudget = 7000;   // triangle corners a frame may spend on people
     float doorAngle(int r) const { return doorAngle_[r]; }
     float holdAngle(int r) const { return holdAngle_[r]; }
 
     // shown(place) says whether that place is drawn this frame. Level of detail
     // by distance, within a fixed budget of triangle corners for people.
-    template <class Shown> void draw(Shown shown, glm::vec3 eye, bool apron) const {
+    // hidden(p, r) says whether a building hides everything within r of p.
+    template <class Shown, class Hidden> void draw(Shown shown, Hidden hidden, glm::vec3 eye, bool apron, int detailedCars, int budget) const {
+        // Outdoors only: the apron as seen from the city, the city side as seen from the apron.
+        auto behind = [&](Place place, glm::vec3 p, float r) {
+            return ((place == kLandside && eye.z < 34) || ((place == kApron || place == kConcourse) && eye.z > 14)) && hidden(p, r);
+        };
         struct Item { float d; int i; };
         std::vector<Item> order;
         for (int i = 0; i < int(drawnPeople_.size()); ++i)
-            if (shown(drawnPeople_[i].place)) order.push_back({glm::length(drawnPeople_[i].q.p - eye), i});
+            if (shown(drawnPeople_[i].place) && !behind(drawnPeople_[i].place, drawnPeople_[i].q.p, .5f)) order.push_back({glm::length(drawnPeople_[i].q.p - eye), i});
         std::sort(order.begin(), order.end(), [](const Item& a, const Item& b) { return a.d < b.d; });
-        int budget = kPeopleBudget;
         for (const auto& it : order) {
             int lod = Walker::lodFor(it.d);
             while (lod < 2 && budget - kCost[lod] < kCost[2] * 40) ++lod;
@@ -108,14 +113,20 @@ public:
             Walker::draw(drawnPeople_[it.i].q, lod);
         }
         for (const auto& b : drawnBags_)
-            if (shown(b.place)) {
+            if (shown(b.place) && !behind(b.place, b.p, .5f)) {
                 MatrixScope m; glTranslatef(b.p.x, b.p.y, b.p.z); glRotatef(b.heading, 0, 1, 0);
-                Walker::suitcase(b.look, true);
+                Walker::suitcase(b.look, true, glm::length(b.p - eye) < 25);
             }
-        if (shown(kLandside))
-            for (const auto& c : drawnCars_) Vehicles::car(c, glm::length(c.p - eye) < 40 ? 0 : 1);
-        if (apron) for (int r = 0; r < 3; ++r) drawTrain(r, eye);
+        if (shown(kLandside)) {
+            // Doors, hubs and glass only on the few nearest cars (about 800 corners each, 162 without).
+            order.clear();
+            for (int i = 0; i < int(drawnCars_.size()); ++i) if (!behind(kLandside, drawnCars_[i].p, 2.3f)) order.push_back({glm::length(drawnCars_[i].p - eye), i});
+            std::sort(order.begin(), order.end(), [](const Item& a, const Item& b) { return a.d < b.d; });
+            for (int k = 0; k < int(order.size()); ++k) Vehicles::car(drawnCars_[order[k].i], k < detailedCars && order[k].d < 40 ? 0 : 1);
+        }
+        if (apron) for (int r = 0; r < 3; ++r) drawTrain(r, eye, hidden);
     }
+
 
 private:
     // ------------------------------------------------------------------ data
@@ -173,7 +184,6 @@ private:
     std::vector<Booking> foodSeats_, benchUse_, shelfUse_, spotUse_[2], suites_;
     Booking checkout_, foodOrder_[5], foodPick_[5], cipSofa_[8], reception_, garage_;
     std::array<Booking, 3> stalls_;
-    static constexpr int kPeopleBudget = 9000;
     static constexpr int kCost[3] = {228, 132, 60};
 
     float uni(float a, float b) { return std::uniform_real_distribution<float>(a, b)(rng_); }
@@ -1236,11 +1246,12 @@ private:
         }
         return 0;
     }
-    void drawTrain(int r, glm::vec3 eye) const {
+    template <class Hidden> void drawTrain(int r, glm::vec3 eye, Hidden hidden) const {
         const Train& tr = train_[r];
         for (int u = 0; u < 3; ++u) {
             glm::vec3 pos; float h;
             unitPose(r, u, tr.sigma, pos, h);
+            if (hidden(pos, 2.0f)) continue;
             const int lod = glm::length(pos - eye) < 45 ? 0 : 1;
             const float spin = (tr.sigma - 3.0f * u) / .32f * 180.0f / kPi;
             MatrixScope m;

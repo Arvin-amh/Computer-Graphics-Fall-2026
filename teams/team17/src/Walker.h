@@ -61,10 +61,10 @@ public:
         return palette[(look % 8 + 8) % 8];
     }
     // Suitcase lying flat (on a belt, cart or carousel) or upright on its wheels.
-    static void suitcase(int look, bool lying) {
+    static void suitcase(int look, bool lying, bool handle = true) {
         const glm::vec3 c = bagColor(look);
         color(c.x, c.y, c.z);
-        if (lying) { shell(0, .12f, 0, .30f, .24f, .52f, true); color(.12f, .14f, .15f); shell(0, .26f, .12f, .10f, .04f, .16f, true); }
+        if (lying) { shell(0, .12f, 0, .30f, .24f, .52f, true); if (!handle) return; color(.12f, .14f, .15f); shell(0, .26f, .12f, .10f, .04f, .16f, true); }
         else { shell(0, .36f, 0, .34f, .52f, .22f, true); color(.12f, .14f, .15f); shell(0, .79f, -.04f, .04f, .34f, .04f, false); }
     }
 

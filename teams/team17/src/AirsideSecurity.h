@@ -48,7 +48,11 @@ public:
         // Follow the actual front wall; a diagonal panel here cuts across the
         // public P1 aisle and visually seals the only connection to the P2 ramp.
         mesh({-76,3.5f,36},{-54.9f,3.5f,36},4.35f);mesh({-61.5f,3.5f,16},{-61.5f,3.5f,33},4.35f);
-        mesh({-48.3f,.3f,6},{-48.3f,.3f,40},7.55f);mesh({-54.9f,.3f,16},{-54.9f,.3f,38},7.55f);
+        // Beside the ramps the screen starts at the service fence: in front of it
+        // the baggage trains drive under the P2 deck, which keeps only its parapet.
+        // It ends at the last column (z 38): cars enter the ramp just south of it.
+        mesh({-48.3f,.3f,kServiceZ},{-48.3f,.3f,38},7.55f);mesh({-48.3f,6.7f,6},{-48.3f,6.7f,kServiceZ},1.15f);
+        mesh({-54.9f,.3f,16},{-54.9f,.3f,38},7.55f);
     }
 private:
     GLuint texture_=0;

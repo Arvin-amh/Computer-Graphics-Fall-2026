@@ -77,7 +77,7 @@ public:
         glColor3f(.98f, .55f, .15f);
         glBegin(GL_LINE_LOOP);
         for (int i = 0; i < path_.segments(); ++i)
-            for (int k = 0; k < 24; ++k) vertex(path_.segment(i).point(k / 24.0f));
+            for (int k = 0; k < 16; ++k) vertex(path_.segment(i).point(k / 16.0f));
         glEnd();
         glColor3f(1, .9f, .3f);
         for (const glm::vec3& q : paths::droneWaypoints()) box(q.x, q.y, q.z, .8f, .8f, .8f);

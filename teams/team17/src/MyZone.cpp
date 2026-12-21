@@ -45,11 +45,11 @@ public:
         ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers (check-in, shops, food court, gates, seats on board), bags on belts, tugs and the hold, cars, taxis and garage parking, CIP guests, barrier (B), paths (P), speed mode (C)");
     }
     void update(const Frame& frame) override {
-        view_=ViewState::from(frame.cameraPosition);
         eye_=frame.cameraPosition;
         const float dt=frame.dt;
         clock_+=dt;
         taxi_.update(dt,clock_);
+        view_=ViewState::from(frame.cameraPosition,taxi_,cutaway_);
         windsock_.update(clock_);
         flags_.update(clock_);
         fountain_.update(dt,Wind::velocity(clock_),frame.cameraPosition);
@@ -85,26 +85,84 @@ private:
         int terminalLevel=-1,cipFloor=-1;  // storey the eye is on, -1 = outside
         std::array<bool,3> nearCabin{};    // eye close enough to look into an aircraft
         bool eastHalf=false;               // eye nearer the CIP than the main terminal
-        bool forecourt=false;              // standing in front of the terminal, looking in through its doors
-        static ViewState from(glm::vec3 eye){
+        bool outside=false,frontage=false; // out of both buildings; out on the city side
+        bool terminalOpen=false,cipOpen=false;  // above the walls of a cutaway (R), looking down into its top storey
+        std::array<float,2> roof{12.7f,24};     // m, top of the terminal and of the CIP as drawn
+        // What the terminal and the CIP hide completely from an eye outside.
+        std::array<bool,3> planeHidden{};
+        bool taxiHidden=false,followHidden=false,apronHidden=false,hangarHidden=false,cargoHidden=false,garageHidden=false;
+        bool cargoInside=true;             // some of the cargo hall shows through its doors
+        bool terminalDoor=false,cipDoor=false;  // the ground floor shows through the open doors
+        // True when no sight line from the eye reaches the box c +- h, 0..top.
+        // A line to the top of the box is blocked when it enters or leaves a building
+        // through a wall, that is below the roof (an open cutaway has walls but no roof).
+        bool hidden(glm::vec3 eye,glm::vec2 c,glm::vec2 h,float top) const {
+            struct Rect{float x0,z0,x1,z1;};
+            constexpr Rect blocks[]={{-40,14,35,34},{40,20,68,34}};
+            auto crosses=[&](glm::vec2 a,glm::vec2 b,Rect r,float height){
+                float t0=0,t1=1;const glm::vec2 d=b-a;const float lo[2]={r.x0,r.z0},hi[2]={r.x1,r.z1};
+                for(int k=0;k<2;++k){
+                    if(std::abs(d[k])<1e-5f){if(a[k]<lo[k]||a[k]>hi[k])return false;continue;}
+                    float u=(lo[k]-a[k])/d[k],v=(hi[k]-a[k])/d[k];if(u>v)std::swap(u,v);
+                    t0=std::max(t0,u);t1=std::min(t1,v);
+                }
+                const auto y=[&](float t){return eye.y+(top-eye.y)*t;};
+                return t0<t1&&((t0>0&&y(t0)<height)||(t1<1&&y(t1)<height));
+            };
+            const glm::vec2 e(eye.x,eye.z);
+            const int nx=1+int(std::ceil(h.x)),nz=1+int(std::ceil(h.y));   // a sample every 2 m or less
+            for(int i=0;i<=nx;++i)for(int j=0;j<=nz;++j){
+                if(i>0&&i<nx&&j>0&&j<nz)continue;   // the outline is enough
+                const glm::vec2 q=c+h*glm::vec2(2.0f*i/nx-1,2.0f*j/nz-1);
+                const bool blocked=crosses(e,q,blocks[0],roof[0])||crosses(e,q,blocks[1],roof[1]);
+                if(!blocked)return false;
+            }
+            return true;
+        }
+        static ViewState from(glm::vec3 eye,const TaxiCircuit& taxi,int cutaway){
             ViewState v;
             v.eastHalf=eye.x>37.5f;
             auto storey=[&](float y,int top){return std::clamp(int(std::floor((y-.3f)/4)),0,top);};
             // Footprints padded by 1.5 m so the interior appears before the viewer reaches the door.
             if(eye.x>-41.5f&&eye.x<36.5f&&eye.z>12.5f&&eye.z<35.5f&&eye.y<12.4f)v.terminalLevel=storey(eye.y,2);
             if(eye.x>38.5f&&eye.x<69.5f&&eye.z>18.5f&&eye.z<35.5f&&eye.y<24.4f)v.cipFloor=storey(eye.y,TerminalInterior::kCipFloors-1);
-            // In front of the terminal and below 8 m the 12.7 m high building hides
-            // everything behind it (parked and taxiing aircraft), while its ground
-            // floor shows through the open main and reclaim doors.
-            v.forecourt=v.terminalLevel<0&&eye.x>-36&&eye.x<25&&eye.z>35.5f&&eye.z<75&&eye.y<8;
-            for(int i=0;i<3;++i)v.nearCabin[i]=glm::length(eye-Airliner::center(i))<14.0f;
+            const int top=TerminalInterior::topLevel(cutaway),cipTop=TerminalInterior::topLevel(cutaway,1);
+            if(v.terminalLevel>top)v.terminalLevel=-1;   // storeys a cutaway removed
+            if(v.cipFloor>cipTop)v.cipFloor=-1;
+            // A cutaway opens both buildings to the sky. The top storey is seen only from
+            // above its walls, and only the nearer opened building is furnished.
+            v.outside=v.terminalLevel<0&&v.cipFloor<0;
+            if(cutaway>0){
+                v.roof={4*top+4.3f,4*cipTop+4.3f};
+                const bool a=v.outside&&eye.y>v.roof[0],b=v.outside&&eye.y>v.roof[1];
+                v.cipOpen=b&&(v.eastHalf||!a);v.terminalOpen=a&&!v.cipOpen;
+            }
+            // On the city side the ground floors of the terminal and the CIP show
+            // through their open doors, from any angle and before the viewer enters.
+            v.frontage=v.outside&&eye.z>34&&eye.z<120&&eye.y<12;
+            if(v.outside){
+                for(int i=0;i<3;++i){const glm::vec3 c=Airliner::center(i);v.planeHidden[i]=v.hidden(eye,{c.x,c.z},{1.6f,10.6f},7)&&v.hidden(eye,{c.x,c.z-2},{6.8f,3.4f},7);}   // fuselage, wings
+                const glm::vec3 a=taxi.aircraftPosition(),f=taxi.carPosition();
+                v.taxiHidden=v.hidden(eye,{a.x,a.z},{10.6f,10.6f},7);
+                v.followHidden=v.hidden(eye,{f.x,f.z},{2.3f,2.3f},3);
+                v.apronHidden=v.hidden(eye,{-5.5f,.5f},{46.5f,13.5f},8);   // baggage trains and bridges
+                v.hangarHidden=v.hidden(eye,{-61,-18},{14,12},11);
+                v.cargoHidden=v.hidden(eye,{55,-2},{14,14},7);
+                v.garageHidden=v.hidden(eye,{-63,23},{16,18},12);
+                v.terminalDoor=v.frontage&&!v.terminalOpen&&!v.cipOpen;
+                v.cipDoor=v.terminalDoor&&eye.x>-30;   // farther west the CIP door is seen edge-on, a few pixels wide
+            }
+            // Cargo hall: front wall at z 5 with doors 4.2 m high; nothing stands within 3.5 m of them.
+            const bool inHall=std::abs(eye.x-55)<14&&eye.z>-16&&eye.z<6&&eye.y<6;
+            v.cargoInside=inHall||(eye.z>5&&(eye.y<4.2f||4.2f*(eye.z-5)/(eye.y-4.2f)>3.3f));
+            for(int i=0;i<3;++i)v.nearCabin[i]=eye.y<7&&glm::length(eye-Airliner::center(i))<14.0f;  // from higher up the hull hides it
             return v;
         }
     };
     struct Lists {
-        GLuint site=0,garage=0,aircraft=0,closedAircraft=0,cabin=0,glazing=0;
+        GLuint site=0,hangar=0,cargo=0,cargoInterior=0,garage=0,aircraft=0,closedAircraft=0,cabin=0,glazing=0;
         std::array<GLuint,4> terminal{},cip{};
-        std::array<GLuint,3> terminalFurniture{};
+        std::array<GLuint,3> terminalFurniture{},loader{};
         std::array<GLuint,TerminalInterior::kCipFloors> cipFurniture{};
     };
     TerminalInterior interior_;AirportOperations operations_;int cutaway_=0;
@@ -123,12 +181,10 @@ private:
     }
     void drawMotion(bool lists) const {
         auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
-        if(!view_.forecourt){  // hidden behind the terminal from the forecourt
-            taxi_.drawAircraft([&]{
-                call(lists_.closedAircraft,[]{Airliner::drawExterior(false);});  // doors shut while taxiing
-            });
-            taxi_.drawFollowMe();
-        }
+        if(!view_.taxiHidden)taxi_.drawAircraft([&]{
+            call(lists_.closedAircraft,[]{Airliner::drawExterior(false);});  // doors shut while taxiing
+        });
+        if(!view_.followHidden)taxi_.drawFollowMe();
         windsock_.draw();
         flags_.draw();
         drone_.draw();
@@ -138,26 +194,31 @@ private:
         fountain_.draw();
         // People, bags, vehicles: each is drawn exactly when the place it is in is drawn.
         const auto shown=[&](Place p){return placeShown(p);};
-        life_.draw(shown,eye_,placeShown(kApron));
+        const auto hidden=[&](glm::vec3 p,float r){return view_.outside&&view_.hidden(eye_,{p.x,p.z},{r,r},p.y+2.2f);};
+        const bool gap=view_.cipDoor&&!view_.apronHidden;   // both ground floors and the aircraft in one view
+        // The curves (P) and an opened storey (R) take their share from the detail of people and cars.
+        const bool open=view_.terminalOpen||view_.cipOpen;
+        const int budget=AirportLife::kPeopleBudget-(showPaths_?1500:0)-(open||gap?2500:0);
+        const int cars=open||(gap&&showPaths_)?1:gap||showPaths_?2:5;
+        life_.draw(shown,hidden,eye_,placeShown(kApron),cars,budget);
         if(showPaths_){taxi_.drawPath();drone_.drawPath();}
     }
     // Visibility of a place, matching the culling of the static lists.
     bool placeShown(Place p) const {
-        const int level=cutaway_==0?view_.terminalLevel:-1;
+        const int level=view_.terminalLevel;
         switch(p){
         case kLandside:return level<=0;
-        case kApron:case kConcourse:return !view_.forecourt&&(level<0||level==1);
+        case kApron:case kConcourse:return !view_.apronHidden&&(level<0||level==1);
         case kFloor0:return storeyShown(0);
         case kStair01:return storeyShown(0)||storeyShown(1);
         case kFloor1:return storeyShown(1);
         case kStair12:return storeyShown(1)||storeyShown(2);
         case kFloor2:return storeyShown(2);
-        case kCabin0:case kCabin1:case kCabin2:return !view_.forecourt&&view_.nearCabin[p-kCabin0];
+        case kCabin0:case kCabin1:case kCabin2:return view_.nearCabin[p-kCabin0];
         default:break;
         }
         if(p>=kCip0&&p<=kCip5){
-            const int f=p-kCip0,top=TerminalInterior::topLevel(cutaway_,1),inside=view_.cipFloor;
-            return (cutaway_>0&&view_.eastHalf&&f==top)||(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top&&f==inside);
+            return cipFloorShown(p-kCip0);
         }
         return false;
     }
@@ -256,6 +317,10 @@ private:
     }
     void compileLists() {
         compile(lists_.site,[&]{drawSite();});
+        compile(lists_.hangar,[&]{drawHangar();});
+        compile(lists_.cargo,[&]{drawCargo();});
+        compile(lists_.cargoInterior,[&]{drawCargoInterior();});
+        for(int i=0;i<3;++i)compile(lists_.loader[i],[&]{drawLoader(i);});
         compile(lists_.garage,[&]{interior_.drawGarage();});
         compile(lists_.aircraft,[]{Airliner::drawExterior();});
         compile(lists_.closedAircraft,[]{Airliner::drawExterior(false);});
@@ -269,13 +334,15 @@ private:
         for(int f=0;f<TerminalInterior::kCipFloors;++f)compile(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});
     }
     // Terminal storey l is furnished this frame: the storey the viewer is on,
-    // the top storey a cutaway (R) opens, or the ground floor seen from the forecourt.
+    // the top storey a cutaway (R) opens, or the ground floor seen from the city side.
     bool storeyShown(int l) const {
-        const int top=TerminalInterior::topLevel(cutaway_),inside=view_.terminalLevel;
-        // From inside a lower storey the slab above hides the opened top storey.
-        if(cutaway_>0&&!view_.eastHalf&&l==top&&inside<0)return true;
-        if(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top&&l==inside)return true;
-        return cutaway_==0&&view_.forecourt&&l==0;
+        if(view_.terminalLevel>=0)return l==view_.terminalLevel;
+        return view_.terminalOpen?l==TerminalInterior::topLevel(cutaway_):view_.terminalDoor&&l==0;
+    }
+    // The same rule for floor f of the CIP building.
+    bool cipFloorShown(int f) const {
+        if(view_.cipFloor>=0)return f==view_.cipFloor;
+        return view_.cipOpen?f==TerminalInterior::topLevel(cutaway_,1):view_.cipDoor&&f==0;
     }
     // Static airport. With lists=false the same geometry is sent in immediate mode (key L).
     void drawStatic(bool lists) const {
@@ -285,10 +352,14 @@ private:
         // frame under the vertex budget while the storey furniture is shown.
         const bool inTerminal=view_.terminalLevel>=0;
         call(lists_.site,[&]{drawSite();});
-        if(!inTerminal)call(lists_.garage,[&]{interior_.drawGarage();});
+        if(!view_.hangarHidden)call(lists_.hangar,[&]{drawHangar();});
+        if(!view_.cargoHidden)call(lists_.cargo,[&]{drawCargo();});
+        if(!view_.cargoHidden&&view_.cargoInside)call(lists_.cargoInterior,[&]{drawCargoInterior();});
+        if(!inTerminal&&!view_.garageHidden)call(lists_.garage,[&]{interior_.drawGarage();});
         for(int i=0;i<3;++i){
             const glm::vec3 c=Airliner::center(i);
-            if(view_.forecourt)break;  // behind the terminal
+            if(view_.planeHidden[i])continue;  // behind the terminal
+            call(lists_.loader[i],[&]{drawLoader(i);});
             place({c.x*sx_,c.y,Airliner::kStandZ*sz_,0},[&]{
                 call(lists_.aircraft,[]{Airliner::drawExterior();});
                 if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
@@ -297,22 +368,26 @@ private:
                 call(lists_.glazing,[]{Airliner::drawGlazing();});
             });
         }
-        // Visibility culling: a storey's furniture is drawn only for the storey the
-        // viewer stands on, or for the top storey that a cutaway (R) opens to the sky.
-        // A cutaway opens the roof of both buildings, but only the building
-        // nearer the viewer shows its furniture (the far one is small on screen).
-        auto storeys=[&](int inside,int top,auto drawOne,bool near){
-            if(cutaway_>0&&near)drawOne(top);
-            if(inside>=0&&(cutaway_==0||inside!=top)&&inside<=top)drawOne(inside);
-        };
+        // Visibility culling: only the storeys that can be seen are furnished, see storeyShown().
         place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);
             call(lists_.terminal[cutaway_],[&]{interior_.drawMainShell(cutaway_);});
             for(int l=0;l<3;++l)if(storeyShown(l))
                 call(lists_.terminalFurniture[l],[&]{interior_.drawMainFurniture(l);});
         });
         if(!inTerminal||view_.terminalLevel==1)call(lists_.cip[cutaway_],[&]{interior_.drawCipShell(cutaway_);});
-        storeys(view_.cipFloor,TerminalInterior::topLevel(cutaway_,1),[&](int f){
-            call(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});},view_.eastHalf);
+        for(int f=0;f<TerminalInterior::kCipFloors;++f)if(cipFloorShown(f))
+            call(lists_.cipFurniture[f],[&]{interior_.drawCipFurniture(f);});
+    }
+    void drawHangar() const {place(at(-61,-18),[&]{hangar();});}
+    void drawCargoInterior() const {place(at(55,-5),[&]{operations_.cargoInterior();});}
+    void drawCargo() const {
+        place(at(55,-5),[&]{cargo();});
+        for(auto p:AirportOperations::cargoTruckPositions())place(at(p.x,p.y),[]{serviceTruck(1);});
+    }
+    // Belt loader at the hold door of stand i.
+    static void drawLoader(int i) {
+        const float x=Airliner::center(i).x;
+        MatrixScope m;glTranslatef(0,0,-2.0f);Vehicles::beltLoader(x+6.4f,.95f,x+1.4f,1.95f);
     }
     void drawSite() const {
         // Ground cells follow the actual plot dimensions: one quad, one texel per
@@ -344,8 +419,7 @@ private:
             color(.93f,.77f,.28f);paint(x*sx_,(.08f)+.0125f,-6*sz_,.12f,21);
             paint(x*sx_,(.08f)+.0125f,4.5f*sz_,18,.12f);
             color(.84f,.85f,.75f);paint((x-10)*sx_,(.075f)+.01f,-5*sz_,.10f,23);
-            // Belt loader at the hold door; the baggage train's spur and turning loop beside it.
-            {MatrixScope m;glTranslatef(0,0,-2.0f);Vehicles::beltLoader(x+6.4f,.95f,x+1.4f,1.95f);}
+            // The baggage train's spur and turning loop beside it.
             color(.95f,.77f,.25f);paint(x+8,.09f,-3.0f,.10f,11.5f);paint(x+12,.09f,-3.0f,.10f,11.5f);
         }
         // Baggage service road: a loop from the make-up point (west) past the stands to the cargo side.
@@ -358,11 +432,8 @@ private:
         {MatrixScope m;glTranslatef(-42.3f,.99f,9.2f);glRotatef(-40,1,0,0);color(.30f,.36f,.37f);box(0,0,0,.9f,.04f,.8f);}
         interior_.drawBridges();
         // Aircraft hangar, service road, back-of-field tower and fuel facilities.
-        place(at(-61,-18),[&]{hangar();});
         place(at(66,-26),[&]{tower();});
         color(.47f,.52f,.50f);box(58*sx_,.025f,-9.75f*sz_,35,.05f,25.5f);
-        place(at(55,-5),[&]{cargo();});
-        for(auto p:AirportOperations::cargoTruckPositions())place(at(p.x,p.y),[]{serviceTruck(1);});
         place(at(39,-15.5f,90),[]{serviceTruck(2);});
         place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});

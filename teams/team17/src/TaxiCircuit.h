@@ -55,6 +55,8 @@ public:
         beacon_ = 0.5f + 0.5f * std::sin(motion::kTwoPi * float(std::fmod(t, 1.0)));
     }
     float speed() const { return speed_; }
+    glm::vec3 aircraftPosition() const { return aircraft_.position; }
+    glm::vec3 carPosition() const { return car_.position; }
 
     template <class F> void drawAircraft(F airliner) const {
         MatrixScope m;
@@ -116,7 +118,7 @@ public:
         glColor3f(.10f, .85f, .95f);
         glBegin(GL_LINE_LOOP);
         for (int i = 0; i < path_.segments(); ++i)
-            for (int k = 0; k < 32; ++k) vertex(path_.segment(i).point(k / 32.0f));
+            for (int k = 0; k < 20; ++k) vertex(path_.segment(i).point(k / 20.0f));
         glEnd();
         glLineWidth(1.5f);
         glEnable(GL_LINE_STIPPLE); glLineStipple(2, 0x00FF);
@@ -126,9 +128,9 @@ public:
         }
         glDisable(GL_LINE_STIPPLE);
         for (int i = 0; i < path_.segments(); ++i)
-            for (int k = 0; k < 4; ++k) {
+            for (int k = 0; k < 3; ++k) {  // P3 is P0 of the next segment
                 const glm::vec3 p = path_.segment(i).p[k];
-                if (k == 0 || k == 3) glColor3f(1, 1, 1); else glColor3f(.95f, .35f, .85f);
+                if (k == 0) glColor3f(1, 1, 1); else glColor3f(.95f, .35f, .85f);
                 box(p.x, y + .25f, p.z, .5f, .5f, .5f);
             }
         // de Casteljau at t = 0.5 on the demonstration segment.
@@ -140,7 +142,7 @@ public:
         glColor3f(.30f, .95f, .35f);  // round 2: P012 P123
         glBegin(GL_LINES); vertex(c.second[0], .12f); vertex(c.second[1], .12f); glEnd();
         for (const glm::vec3& p : c.second) box(p.x, y + .2f, p.z, .35f, .35f, .35f);
-        { MatrixScope m; glTranslatef(c.point.x, y + .4f, c.point.z); glColor3f(1, .2f, .2f); shapes::sphere(.4f, 10, 6); }
+        { MatrixScope m; glTranslatef(c.point.x, y + .4f, c.point.z); glColor3f(1, .2f, .2f); shapes::sphere(.4f, 8, 4); }
         // Equal-u ticks (red, outside) against equal-s ticks (green, inside).
         constexpr int kTicks = 36;
         glBegin(GL_LINES);
