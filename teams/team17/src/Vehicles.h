@@ -76,6 +76,16 @@ public:
         }
     }
 
+    // Towbarless push-back tug. Origin: the nose wheel it carries between its two
+    // arms; the body stands ahead of the wheel (+z), low enough for the nose.
+    static void noseTug() {
+        color(.90f, .72f, .16f);
+        Walker::shell(0, .45f, 1.25f, 1.5f, .46f, 1.4f, true);
+        for (int s : {-1, 1}) Walker::shell(s * .50f, .24f, .05f, .22f, .24f, 1.1f, true);
+        color(.12f, .24f, .30f); Walker::shell(.38f, .86f, 1.45f, .6f, .38f, .7f, true);
+        color(.09f, .10f, .11f);
+        for (int s : {-1, 1}) for (float z : {.85f, 1.65f}) Walker::shell(s * .76f, .26f, z, .12f, .5f, .5f, false);
+    }
     // Baggage tug: 3.3 m long, towbar at z = -1.75.
     static void tug(float spin, int lod, int driverLook) {
         color(.87f, .68f, .20f); box(0, .62f, 0, 1.6f, .42f, 3.0f);

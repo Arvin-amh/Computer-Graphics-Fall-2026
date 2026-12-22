@@ -12,7 +12,10 @@ namespace team17 {
 
 class PatrolDrone {
 public:
-    static constexpr float kSpeed = 6.0f;          // m/s along the loop
+    // One lap takes 50 s, half the spacing of the flights (FlightOps), so the drone
+    // is always in the same part of its loop during a take-off or an approach.
+    static constexpr float kLap = 50.0f;           // s, 5.72 m/s along the loop
+    static constexpr float kLapOffset = 40.0f;     // s, keeps it clear of both
     static constexpr float kRotorRate = 2520.0f;   // deg/s shown (7 rev/s; real blades would only blur)
     static constexpr float kArm = 0.55f;           // m, body centre to rotor axis (model units)
     static constexpr float kScale = 1.8f;          // model -> metres: a 2 m wide bird-control drone
@@ -23,17 +26,17 @@ public:
     PatrolDrone() : path_(paths::dronePath()) {}
     const curves::BezierPath& path() const { return path_; }
 
-    void reset() { distance_ = 0; rotor_ = 0; bank_ = 0; pose(); heading_ = targetHeading_; }
+    void reset() { distance_ = at(0); rotor_ = 0; bank_ = 0; pose(); heading_ = targetHeading_; }
 
-    void update(float dt) {
+    void update(float dt, double clock) {
         const float before = targetHeading_;
-        distance_ = std::fmod(distance_ + kSpeed * dt, path_.length());
+        distance_ = at(clock);
         pose();
         // Coordinated turn: bank angle phi with tan(phi) = v * yawRate / g.
         float turn = targetHeading_ - before;
         turn -= 360.0f * std::round(turn / 360.0f);
         const float yawRate = dt > 0 ? glm::radians(turn) / dt : 0.0f;
-        const float wanted = std::clamp(glm::degrees(std::atan(kSpeed * yawRate / kGravity)), -kMaxBank, kMaxBank);
+        const float wanted = std::clamp(glm::degrees(std::atan(path_.length() / kLap * yawRate / kGravity)), -kMaxBank, kMaxBank);
         bank_ += (wanted - bank_) * std::min(1.0f, kBankResponse * dt);
         heading_ = targetHeading_;
         rotor_ = std::fmod(rotor_ + kRotorRate * dt, 360.0f);
@@ -97,6 +100,7 @@ private:
     float distance_ = 0, rotor_ = 0, bank_ = 0, heading_ = 0, targetHeading_ = 0, pitch_ = 0;
     glm::vec3 position_{0};
 
+    float at(double clock) const { return path_.length() * float(std::fmod(clock + kLapOffset, double(kLap)) / kLap); }
     void pose() {
         const auto s = path_.atDistance(distance_);
         position_ = s.position;

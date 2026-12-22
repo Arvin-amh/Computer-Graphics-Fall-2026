@@ -1,78 +1,31 @@
 #pragma once
-// A taxiing airliner led by a follow-me car around the closed Bezier taxi
-// circuit (Paths.h). Both face the direction of the curve derivative B'(u).
-// Constant speed uses the arc-length table: s advances by v dt metres and is
-// turned into the parameter u. Key C switches to the naive version, u
-// advancing at a constant rate, to compare: there the aircraft rushes along
-// the straights and crawls through the turns.
-#include "AirportGeometry.h"
-#include "Paths.h"
-#include "Motion.h"
+// The follow-me car that leads the aircraft around the closed Bezier taxi
+// circuit (Paths.h), the red beacon of a moving aircraft, and the display of
+// the curves with key P. Where everything is comes from FlightOps.h: positions
+// by arc length, headings from the curve derivative B'(u).
+#include "FlightOps.h"
 
 namespace team17 {
 
 class TaxiCircuit {
 public:
-    static constexpr float kTaxiSpeed = 8.0f;        // m/s (about 15 kt), a brisk taxi
-    static constexpr float kFollowMeLead = 26.0f;    // m along the path ahead of the nose gear
-    static constexpr float kAircraftHeight = 2.85f;  // m, fuselage axis above the ground (same as the stands)
     static constexpr float kWheelRadius = 0.33f;     // m, follow-me car wheel
     static constexpr float kPathHeight = 0.32f;      // m, the drawn curve floats just above the paving
     static constexpr float kDemoT = 0.5f;            // de Casteljau parameter shown with P
     static constexpr int kDemoSegment = 1;           // west turn, first quarter circle
 
-    TaxiCircuit() : path_(paths::taxiPath()) {}
-    const curves::BezierPath& path() const { return path_; }
-
-    void reset() {
-        distance_ = 0.0f; parameter_ = 0.0f; constantSpeed_ = true; wheelAngle_ = 0.0f; beacon_ = 0.0f;
-        aircraft_ = pose(0.0f); car_ = pose(path_.parameterAt(kFollowMeLead)); speed_ = 0.0f;
-    }
-    void toggleConstantSpeed() {
-        // Keep the aircraft where it is; only the way it advances changes.
-        if (constantSpeed_) parameter_ = path_.parameterAt(distance_);
-        else distance_ = path_.distanceAt(parameter_);
-        constantSpeed_ = !constantSpeed_;
-    }
-    bool constantSpeed() const { return constantSpeed_; }
-
-    void update(float dt, double t) {
-        const glm::vec3 before = aircraft_.position;
-        if (constantSpeed_) {
-            distance_ = std::fmod(distance_ + kTaxiSpeed * dt, path_.length());
-            parameter_ = path_.parameterAt(distance_);
-        } else {
-            // Same average speed, but the parameter (not the distance) is uniform.
-            const float rate = path_.segments() * kTaxiSpeed / path_.length();  // parameter units per second
-            parameter_ = std::fmod(parameter_ + rate * dt, float(path_.segments()));
-            distance_ = path_.distanceAt(parameter_);
-        }
-        aircraft_ = pose(parameter_);
-        speed_ = dt > 0 ? glm::length(aircraft_.position - before) / dt : 0.0f;
-        // The car keeps a fixed distance ahead, so it moves at the aircraft's speed.
-        car_ = pose(path_.parameterAt(distance_ + kFollowMeLead));
-        wheelAngle_ = std::fmod(wheelAngle_ + glm::degrees(speed_ / kWheelRadius) * dt, 360.0f);  // omega = v / r
-        beacon_ = 0.5f + 0.5f * std::sin(motion::kTwoPi * float(std::fmod(t, 1.0)));
-    }
-    float speed() const { return speed_; }
-    glm::vec3 aircraftPosition() const { return aircraft_.position; }
-    glm::vec3 carPosition() const { return car_.position; }
-
-    template <class F> void drawAircraft(F airliner) const {
-        MatrixScope m;
-        glTranslatef(aircraft_.position.x, kAircraftHeight, aircraft_.position.z);
-        glRotatef(aircraft_.yaw, 0, 1, 0);
-        airliner();
-        glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT);  // red anti-collision beacon pulses while moving
-        const GLfloat glow[] = {.9f * beacon_, .05f, .03f, 1};
+    // Red anti-collision beacon, pulsing while the aircraft moves (fuselage frame).
+    static void drawBeacon(float beacon) {
+        glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT);
+        const GLfloat glow[] = {.9f * beacon, .05f, .03f, 1};
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, glow);
-        color(.6f, .05f, .03f); box(0, 1.55f, -1.5f, .22f, .16f, .32f);
+        color(.6f, .05f, .03f); box(0, 1.64f, -1.5f, .22f, .14f, .32f);
         glPopAttrib();
     }
-    void drawFollowMe() const {
+    static void drawFollowMe(const AircraftPose& car, float wheelAngle, float beacon) {
         MatrixScope m;  // root: car body on the path, facing B'(u)
-        glTranslatef(car_.position.x, 0, car_.position.z);
-        glRotatef(car_.yaw, 0, 1, 0);
+        glTranslatef(car.p.x, 0, car.p.z);
+        glRotatef(car.heading, 0, 1, 0);
         color(.95f, .78f, .10f); box(0, .72f, 0, 1.8f, .7f, 4.2f);
         color(.93f, .74f, .10f); box(0, 1.33f, -.35f, 1.62f, .55f, 2.1f);
         color(.20f, .30f, .36f); box(0, 1.35f, .74f, 1.5f, .45f, .05f);  // windscreen
@@ -90,7 +43,7 @@ public:
         }
         color(.15f, .15f, .16f); box(0, 1.67f, -.35f, .06f, .12f, .06f);
         glPushAttrib(GL_LIGHTING_BIT | GL_CURRENT_BIT);
-        const GLfloat glow[] = {.95f * beacon_, .55f * beacon_, .05f, 1};
+        const GLfloat glow[] = {.95f * beacon, .55f * beacon, .05f, 1};
         glMaterialfv(GL_FRONT_AND_BACK, GL_EMISSION, glow);
         color(.9f, .55f, .05f); box(0, 1.66f, .4f, 1.1f, .1f, .18f);
         glPopAttrib();
@@ -98,7 +51,7 @@ public:
         for (int side : {-1, 1}) for (float z : {1.35f, -1.35f}) {
             MatrixScope w;
             glTranslatef(side * .92f, kWheelRadius, z);
-            glRotatef(wheelAngle_, 1, 0, 0);
+            glRotatef(wheelAngle, 1, 0, 0);
             glRotatef(90, 0, 0, 1);
             glTranslatef(0, -.11f, 0);
             color(.08f, .08f, .09f); closedCylinder(kWheelRadius, .22f, 8);
@@ -109,7 +62,7 @@ public:
     // Key P: the curve, its control polygon and points, the de Casteljau
     // construction with a small sphere at B(0.5) of one segment, and two rows
     // of ticks: red at equal steps of u, green at equal steps of arc length.
-    void drawPath() const {
+    static void drawPath(const curves::BezierPath& path_, const curves::BezierPath& air) {
         glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT | GL_LINE_BIT);
         glDisable(GL_LIGHTING); glDisable(GL_TEXTURE_2D);
         const float y = kPathHeight;
@@ -155,19 +108,12 @@ public:
             glColor3f(.3f, 1, .3f); vertex(b.position - 1.2f * nb); vertex(b.position - 2.6f * nb);
         }
         glEnd();
+        // The flight path from lift-off to touchdown (wheel height).
+        glLineWidth(2.5f); glColor3f(1, .85f, .25f);
+        glBegin(GL_LINE_STRIP);
+        for (int i = 0; i <= air.segments() * 5; ++i) { const glm::vec3 p = air.atParameter(i / 5.0f).position; vertex(p, p.y); }
+        glEnd();
         glPopAttrib();
-    }
-
-private:
-    struct Pose { glm::vec3 position; float yaw; };
-    curves::BezierPath path_;
-    float distance_ = 0, parameter_ = 0, speed_ = 0, wheelAngle_ = 0, beacon_ = 0;
-    bool constantSpeed_ = true;
-    Pose aircraft_{}, car_{};
-
-    Pose pose(float u) const {
-        const auto s = path_.atParameter(u);
-        return {s.position, curves::headingDegrees(s.tangent)};
     }
 };
 

@@ -41,19 +41,19 @@ public:
         life_.build();
         resetMotion();
         showPaths_=view==5;  // report view 5: the curves and control points (key P)
-        if(view==6)taxi_.toggleConstantSpeed();  // report view 6: equal-parameter steps (key C)
-        ctx.log("Team 17 Airport: taxiing airliner with follow-me car, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers (check-in, shops, food court, gates, seats on board), bags on belts, tugs and the hold, cars, taxis and garage parking, CIP guests, barrier (B), paths (P), speed mode (C)");
+        if(view==6)flights_.toggleConstantSpeed();  // report view 6: equal-parameter steps (key C)
+        ctx.log("Team 17 Airport: three airliners that push back, taxi behind a follow-me car, take off, fly two loops and land, windsock, flags, fountain, patrol drone, radar, cargo shutters, passengers (check-in, shops, food court, gates, seats on board), bags on belts, tugs and the hold, cars, taxis and garage parking, CIP guests, barrier (B), paths (P), speed mode (C)");
     }
     void update(const Frame& frame) override {
         eye_=frame.cameraPosition;
         const float dt=frame.dt;
         clock_+=dt;
-        taxi_.update(dt,clock_);
-        view_=ViewState::from(frame.cameraPosition,taxi_,cutaway_);
+        flights_.update(dt,clock_);
+        view_=ViewState::from(frame.cameraPosition,flights_,cutaway_);
         windsock_.update(clock_);
         flags_.update(clock_);
         fountain_.update(dt,Wind::velocity(clock_),frame.cameraPosition);
-        drone_.update(dt);
+        drone_.update(dt,clock_);
         shutters_.update(clock_);
         radar_.update(dt);
         barrier_.update(dt);
@@ -62,7 +62,7 @@ public:
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
         drawStatic(kUseDisplayList && !direct_);
-        drawMotion(kUseDisplayList && !direct_);
+        drawMotion();
         mathExhibit();
         if(marker_) {
             MatrixScope m;glTranslatef(-28.6832f*sx_,13.63192f,23.7448f*sz_);
@@ -76,7 +76,7 @@ public:
         if(key=='o') reversed_=!reversed_;
         if(key=='b') barrier_.retarget(barrier_.target()>kBarrierClosed?kBarrierClosed:kBarrierOpen);
         if(key=='p') showPaths_=!showPaths_;
-        if(key=='c') taxi_.toggleConstantSpeed();
+        if(key=='c') flights_.toggleConstantSpeed();
     }
     void reset() override {cutaway_=0;direct_=false;marker_=false;reversed_=false;resetMotion();}
 private:
@@ -90,7 +90,8 @@ private:
         std::array<float,2> roof{12.7f,24};     // m, top of the terminal and of the CIP as drawn
         // What the terminal and the CIP hide completely from an eye outside.
         std::array<bool,3> planeHidden{};
-        bool taxiHidden=false,followHidden=false,apronHidden=false,hangarHidden=false,cargoHidden=false,garageHidden=false;
+        std::array<bool,3> loaderHidden{},tugHidden{};
+        bool followHidden=false,apronHidden=false,hangarHidden=false,cargoHidden=false,garageHidden=false;
         bool cargoInside=true;             // some of the cargo hall shows through its doors
         bool terminalDoor=false,cipDoor=false;  // the ground floor shows through the open doors
         // True when no sight line from the eye reaches the box c +- h, 0..top.
@@ -119,7 +120,7 @@ private:
             }
             return true;
         }
-        static ViewState from(glm::vec3 eye,const TaxiCircuit& taxi,int cutaway){
+        static ViewState from(glm::vec3 eye,const FlightOps& flights,int cutaway){
             ViewState v;
             v.eastHalf=eye.x>37.5f;
             auto storey=[&](float y,int top){return std::clamp(int(std::floor((y-.3f)/4)),0,top);};
@@ -141,10 +142,14 @@ private:
             // through their open doors, from any angle and before the viewer enters.
             v.frontage=v.outside&&eye.z>34&&eye.z<120&&eye.y<12;
             if(v.outside){
-                for(int i=0;i<3;++i){const glm::vec3 c=Airliner::center(i);v.planeHidden[i]=v.hidden(eye,{c.x,c.z},{1.6f,10.6f},7)&&v.hidden(eye,{c.x,c.z-2},{6.8f,3.4f},7);}   // fuselage, wings
-                const glm::vec3 a=taxi.aircraftPosition(),f=taxi.carPosition();
-                v.taxiHidden=v.hidden(eye,{a.x,a.z},{10.6f,10.6f},7);
-                v.followHidden=v.hidden(eye,{f.x,f.z},{2.3f,2.3f},3);
+                for(int i=0;i<3;++i){
+                    const AircraftPose& a=flights.aircraft(i);
+                    v.planeHidden[i]=a.parked?v.hidden(eye,{a.p.x,a.p.z},{1.6f,10.6f},7)&&v.hidden(eye,{a.p.x,a.p.z-2},{6.8f,3.4f},7)   // fuselage, wings
+                                             :v.hidden(eye,{a.p.x,a.p.z},{10.8f,10.8f},a.p.y+7);
+                    v.loaderHidden[i]=v.hidden(eye,{Airliner::center(i).x+4,-2},{3.2f,1},2.5f);
+                    v.tugHidden[i]=v.hidden(eye,{flights.tug(i).p.x,flights.tug(i).p.z},{2.2f,2.2f},1.2f);
+                }
+                v.followHidden=v.hidden(eye,{flights.car().p.x,flights.car().p.z},{2.3f,2.3f},3);
                 v.apronHidden=v.hidden(eye,{-5.5f,.5f},{46.5f,13.5f},8);   // baggage trains and bridges
                 v.hangarHidden=v.hidden(eye,{-61,-18},{14,12},11);
                 v.cargoHidden=v.hidden(eye,{55,-2},{14,14},7);
@@ -155,12 +160,15 @@ private:
             // Cargo hall: front wall at z 5 with doors 4.2 m high; nothing stands within 3.5 m of them.
             const bool inHall=std::abs(eye.x-55)<14&&eye.z>-16&&eye.z<6&&eye.y<6;
             v.cargoInside=inHall||(eye.z>5&&(eye.y<4.2f||4.2f*(eye.z-5)/(eye.y-4.2f)>3.3f));
-            for(int i=0;i<3;++i)v.nearCabin[i]=eye.y<7&&glm::length(eye-Airliner::center(i))<14.0f;  // from higher up the hull hides it
+            for(int i=0;i<3;++i){   // from higher up the hull hides the cabin
+                const glm::vec3 c=flights.aircraft(i).p+glm::vec3(0,FlightOps::kAxis,0);
+                v.nearCabin[i]=eye.y<c.y+4.2f&&glm::length(eye-c)<14.0f;
+            }
             return v;
         }
     };
     struct Lists {
-        GLuint site=0,hangar=0,cargo=0,cargoInterior=0,garage=0,aircraft=0,closedAircraft=0,cabin=0,glazing=0;
+        GLuint site=0,hangar=0,cargo=0,cargoInterior=0,garage=0,aircraft=0,sealedAircraft=0,cabin=0,glazing=0;
         std::array<GLuint,4> terminal{},cip{};
         std::array<GLuint,3> terminalFurniture{},loader{};
         std::array<GLuint,TerminalInterior::kCipFloors> cipFurniture{};
@@ -170,21 +178,24 @@ private:
     bool direct_=false,marker_=false,reversed_=false;float parentYaw_=0;
     // Phase 2 state, written only by update() and reset().
     double clock_=0;  // s since start or F8
-    TaxiCircuit taxi_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
+    FlightOps flights_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
     PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;AirportLife life_;glm::vec3 eye_{0};
     motion::EasedValue barrier_{kBarrierOpen,kBarrierOpen-kBarrierClosed,kBarrierTravel};
     bool showPaths_=false;
     void resetMotion(){
-        clock_=0;taxi_.reset();fountain_.reset();drone_.reset();radar_.reset();
+        clock_=0;flights_.reset();fountain_.reset();drone_.reset();radar_.reset();
         barrier_.snap(kBarrierOpen);showPaths_=false;
         windsock_.update(0);flags_.update(0);shutters_.update(0);life_.update(0);
     }
-    void drawMotion(bool lists) const {
-        auto call=[lists](GLuint id,const auto& fn){if(lists)glCallList(id);else fn();};
-        if(!view_.taxiHidden)taxi_.drawAircraft([&]{
-            call(lists_.closedAircraft,[]{Airliner::drawExterior(false);});  // doors shut while taxiing
-        });
-        if(!view_.followHidden)taxi_.drawFollowMe();
+    void drawMotion() const {
+        if(!view_.followHidden)TaxiCircuit::drawFollowMe(flights_.car(),flights_.carWheelAngle(),flights_.beacon());
+        for(int r=0;r<3;++r){
+            const AircraftPose& t=flights_.tug(r);
+            if(!view_.tugHidden[r]){MatrixScope m;glTranslatef(t.p.x,0,t.p.z);glRotatef(t.heading,0,1,0);Vehicles::noseTug();}
+            // Roll-down gate at the end of the boarding bridge, shut while the aircraft is away.
+            const float shut=2.05f*flights_.away(r);const glm::vec3 d=Airliner::door(r);
+            if(shut>.01f&&placeShown(kConcourse)){color(.66f,.71f,.71f);box(d.x-.16f,d.y+2.05f-shut/2,d.z,.05f,shut,1.8f);}
+        }
         windsock_.draw();
         flags_.draw();
         drone_.draw();
@@ -200,8 +211,10 @@ private:
         const bool open=view_.terminalOpen||view_.cipOpen;
         const int budget=AirportLife::kPeopleBudget-(showPaths_?1500:0)-(open||gap?2500:0);
         const int cars=open||(gap&&showPaths_)?1:gap||showPaths_?2:5;
-        life_.draw(shown,hidden,eye_,placeShown(kApron),cars,budget);
-        if(showPaths_){taxi_.drawPath();drone_.drawPath();}
+        // Seated passengers are scheduled in stand coordinates and carried along by their aircraft.
+        const auto seat=[&](int r){if(flights_.aircraft(r).parked)return;const glm::vec3 c=Airliner::center(r);FlightOps::enter(flights_.aircraft(r));glTranslatef(-c.x,-c.y,-c.z);};
+        life_.draw(shown,hidden,seat,eye_,placeShown(kApron),cars,budget);
+        if(showPaths_){TaxiCircuit::drawPath(flights_.circuit(),flights_.airPath());drone_.drawPath();}
     }
     // Visibility of a place, matching the culling of the static lists.
     bool placeShown(Place p) const {
@@ -323,7 +336,7 @@ private:
         for(int i=0;i<3;++i)compile(lists_.loader[i],[&]{drawLoader(i);});
         compile(lists_.garage,[&]{interior_.drawGarage();});
         compile(lists_.aircraft,[]{Airliner::drawExterior();});
-        compile(lists_.closedAircraft,[]{Airliner::drawExterior(false);});
+        compile(lists_.sealedAircraft,[]{Airliner::drawExterior(true,true);});
         compile(lists_.cabin,[]{Airliner::drawInterior();});
         compile(lists_.glazing,[]{Airliner::drawGlazing();});
         for(int cut=0;cut<4;++cut){
@@ -357,16 +370,18 @@ private:
         if(!view_.cargoHidden&&view_.cargoInside)call(lists_.cargoInterior,[&]{drawCargoInterior();});
         if(!inTerminal&&!view_.garageHidden)call(lists_.garage,[&]{interior_.drawGarage();});
         for(int i=0;i<3;++i){
-            const glm::vec3 c=Airliner::center(i);
+            if(!view_.loaderHidden[i])call(lists_.loader[i],[&]{drawLoader(i);});
             if(view_.planeHidden[i])continue;  // behind the terminal
-            call(lists_.loader[i],[&]{drawLoader(i);});
-            place({c.x*sx_,c.y,Airliner::kStandZ*sz_,0},[&]{
-                call(lists_.aircraft,[]{Airliner::drawExterior();});
-                if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
-                Airliner::doorLeaf(life_.doorAngle(i));
-                Airliner::holdDoor(life_.holdAngle(i));
-                call(lists_.glazing,[]{Airliner::drawGlazing();});
-            });
+            const AircraftPose& a=flights_.aircraft(i);
+            MatrixScope m;FlightOps::enter(a);
+            if(a.parked)call(lists_.aircraft,[]{Airliner::drawExterior();});
+            else call(lists_.sealedAircraft,[]{Airliner::drawExterior(true,true);});
+            Airliner::gear(a.gear);
+            if(!a.parked)TaxiCircuit::drawBeacon(flights_.beacon());
+            if(view_.nearCabin[i])call(lists_.cabin,[]{Airliner::drawInterior();});
+            if(a.parked)Airliner::doorLeaf(life_.doorAngle(i));
+            Airliner::holdDoor(life_.holdAngle(i));
+            call(lists_.glazing,[]{Airliner::drawGlazing();});
         }
         // Visibility culling: only the storeys that can be seen are furnished, see storeyShown().
         place(at(-2.5f,24,parentYaw_),[&]{glTranslatef(2.5f,0,-24);

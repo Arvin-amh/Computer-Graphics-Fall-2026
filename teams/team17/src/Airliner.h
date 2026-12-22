@@ -16,13 +16,26 @@ public:
         drawExterior(boarding);if(boarding)drawInterior();drawGlazing(boarding);
     }
     // Opaque outside of the aircraft (with the open door leaf when boarding).
-    static void drawExterior(bool boarding=true){
+    // sealed: the aircraft is moving, the main door is a flush panel in the skin
+    // and the rectangular frame that meets the bridge is gone.
+    static void drawExterior(bool boarding=true,bool sealed=false){
         fuselage(boarding);windows(boarding);wingsAndTail();
         for(int side:{-1,1}){
             MatrixScope m;glTranslatef(side*3.2f,-.65f,0);engine();
         }
-        landingGear();
-        if(boarding)entrance();
+        if(!boarding)gear(0);
+        if(sealed){
+            color(.80f,.84f,.83f);
+            for(size_t j=0;j+1<profile.size();++j){Patch c{2,3.55f,std::max(5.0f,profile[j].x),std::min(6.8f,profile[j+1].x)};if(c.z0<c.z1)patch(c);}
+        } else if(boarding)entrance();
+    }
+    // Landing gear, 0 deg down .. 90 deg folded into the belly. Each leg turns about
+    // its hinge at the top: the main legs inwards about z, the nose leg back about x.
+    static void gear(float angle){
+        for(int side:{-1,1}){MatrixScope m;glTranslatef(side*1.15f,-1.05f,-1.6f);glRotatef(-side*angle,0,0,1);
+            color(.41f,.47f,.48f);box(0,-.70f,0,.11f,1.4f,.11f);wheel(0,-1.43f,0);}
+        MatrixScope m;glTranslatef(0,-1.2f,7.4f);glRotatef(angle,1,0,0);
+        color(.41f,.47f,.48f);box(0,-.75f,0,.1f,1.1f,.1f);wheel(0,-1.28f,0);
     }
     // Cabin and flight deck: only visible from the boarding bridge or inside.
     static void drawInterior(){cabin();cockpit();}
@@ -134,10 +147,6 @@ private:
         color(.36f,.43f,.45f);glBegin(GL_TRIANGLES);for(int i=0;i<10;++i){float a=2*kPi*i/10;glVertex3f(.1f*std::cos(a),.1f*std::sin(a),1.28f);glVertex3f(.43f*std::cos(a),.43f*std::sin(a),1.28f);glVertex3f(.39f*std::cos(a+.21f),.39f*std::sin(a+.21f),1.28f);}glEnd();
     }
     static void wheel(float x,float y,float z){MatrixScope m;glTranslatef(x,y,z);glRotatef(90,0,0,1);color(.065f,.08f,.09f);closedCylinder(.32f,.22f,8);}
-    static void landingGear(){
-        for(int side:{-1,1}){color(.41f,.47f,.48f);box(side*1.15f,-1.75f,-1.6f,.11f,1.4f,.11f);wheel(side*1.15f,-2.48f,-1.6f);}
-        color(.41f,.47f,.48f);box(0,-1.95f,7.4f,.1f,1.1f,.1f);wheel(0,-2.48f,7.4f);
-    }
     static void entrance(){
         color(.19f,.28f,.30f);
         box(-1.45f,.40f,5,.07f,2.05f,.07f);box(-1.45f,.40f,6.8f,.07f,2.05f,.07f);box(-1.45f,1.43f,5.9f,.07f,.07f,1.87f);

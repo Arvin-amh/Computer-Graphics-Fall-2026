@@ -96,7 +96,8 @@ public:
     // shown(place) says whether that place is drawn this frame. Level of detail
     // by distance, within a fixed budget of triangle corners for people.
     // hidden(p, r) says whether a building hides everything within r of p.
-    template <class Shown, class Hidden> void draw(Shown shown, Hidden hidden, glm::vec3 eye, bool apron, int detailedCars, int budget) const {
+    // seat(r) moves the drawing frame from stand r to where its aircraft is now.
+    template <class Shown, class Hidden, class Seat> void draw(Shown shown, Hidden hidden, Seat seat, glm::vec3 eye, bool apron, int detailedCars, int budget) const {
         // Outdoors only: the apron as seen from the city, the city side as seen from the apron.
         auto behind = [&](Place place, glm::vec3 p, float r) {
             return ((place == kLandside && eye.z < 34) || ((place == kApron || place == kConcourse) && eye.z > 14)) && hidden(p, r);
@@ -110,7 +111,9 @@ public:
             int lod = Walker::lodFor(it.d);
             while (lod < 2 && budget - kCost[lod] < kCost[2] * 40) ++lod;
             budget -= kCost[lod];
-            Walker::draw(drawnPeople_[it.i].q, lod);
+            const Drawn& who = drawnPeople_[it.i];
+            if (who.place >= kCabin0 && who.place <= kCabin2) { MatrixScope m; seat(who.place - kCabin0); Walker::draw(who.q, lod); }
+            else Walker::draw(who.q, lod);
         }
         for (const auto& b : drawnBags_)
             if (shown(b.place) && !behind(b.place, b.p, .5f)) {

@@ -6,7 +6,7 @@ namespace team17 {
 struct RunwayAccess {
     using Quad=std::vector<glm::vec3>;
     static constexpr float kRunwayCenter=-40,kRunwayWidth=16,kEdge=kRunwayCenter+kRunwayWidth/2;
-    static constexpr float kTaxiCenter=-24,kTaxiFront=-16.5f,kTurnStart=kTaxiCenter+7,kEntryX=-30,kSurface=.05f;
+    static constexpr float kTaxiCenter=-24,kTaxiFront=-16.5f,kTurnStart=kTaxiCenter+7,kLineZ=-26,kEntryX=-30,kSurface=.05f;
     static std::vector<Quad> taxiSurfaces(){
         std::vector<Quad> out;
         // Taxiway parallel to runway, joined without overlapping the aircraft apron.
@@ -24,19 +24,21 @@ struct RunwayAccess {
         return out;
     }
     static void draw(){
-        // Lead-out lines follow the verified reverse-turn trajectory from each stand.
+        // Lead-in lines: the curve every aircraft follows to its stand and back out (Paths.h).
         color(.94f,.76f,.27f);for(float x:{-21.9f,3.1f,28.1f}){
-            paint(x,.0925f,kTurnStart+.5f,.12f,1.1f);
+            paint(x,.0925f,kLineZ+8.25f,.12f,2.5f);
             for(int k=0;k<16;++k){float a=kPi*k/32,b=kPi*(k+1)/32;
-                glm::vec3 p{x+7*(1-std::cos(a)),.0925f,kTurnStart-7*std::sin(a)},q{x+7*(1-std::cos(b)),.0925f,kTurnStart-7*std::sin(b)};
+                glm::vec3 p{x-7*(1-std::cos(a)),.0925f,kLineZ+7-7*std::sin(a)},q{x-7*(1-std::cos(b)),.0925f,kLineZ+7-7*std::sin(b)};
                 auto d=glm::normalize(q-p),n=glm::vec3(-d.z,0,d.x)*.06f;face({p-n,p+n,q+n,q-n});
             }
         }
 
         color(.45f,.51f,.50f);for(auto q:taxiSurfaces()){if(glm::cross(q[1]-q[0],q[2]-q[0]).y<0)std::reverse(q.begin(),q.end());face(q);}
-        color(.94f,.76f,.27f);paint(14,(.08f)+.0125f,kTaxiCenter,87,.14f);
+        color(.94f,.76f,.27f);paint(5,(.08f)+.0125f,kLineZ,70,.14f);
         glNormal3f(0,1,0);glBegin(GL_QUAD_STRIP);
-        for(int i=0;i<=25;++i){float a=kPi/2+kPi*i/25;for(float r:{7.93f,8.07f})glVertex3f(kEntryX+r*std::cos(a),.08f,kEdge+r*std::sin(a));}glEnd();
+        // Both U-turns of the taxi circuit, as far as the runway edge.
+        for(int i=0;i<=20;++i){float a=kPi/2+(kPi/2-.143f)*i/20;for(float r:{6.93f,7.07f})glVertex3f(kEntryX+r*std::cos(a),.08f,kLineZ-7+r*std::sin(a));}glEnd();
+        glBegin(GL_QUAD_STRIP);for(int i=0;i<=20;++i){float a=.143f+(kPi/2-.143f)*i/20;for(float r:{6.93f,7.07f})glVertex3f(40+r*std::cos(a),.08f,kLineZ-7+r*std::sin(a));}glEnd();
         paint(-61,(.08f)+.0125f,(-29.3f+kEdge)/2,.14f,-29.3f-kEdge);
         // Two solid holding bars and two broken bars on the taxiway side.
         auto hold=[](float x,float z,float yaw,float width){MatrixScope m;glTranslatef(x,.085f,z);glRotatef(yaw,0,1,0);
