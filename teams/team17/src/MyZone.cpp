@@ -58,6 +58,7 @@ public:
         radar_.update(dt);
         barrier_.update(dt);
         life_.update(clock_);
+        crew_.update(dt,clock_,flights_);
     }
     void draw(const Context& ctx) const override {
         interior_.lighting(ctx.frame().cameraPosition);
@@ -91,7 +92,7 @@ private:
         // What the terminal and the CIP hide completely from an eye outside.
         std::array<bool,3> planeHidden{};
         std::array<bool,3> loaderHidden{},tugHidden{};
-        bool followHidden=false,apronHidden=false,hangarHidden=false,cargoHidden=false,garageHidden=false;
+        bool followHidden=false,apronHidden=false,hangarHidden=false,cargoHidden=false,garageHidden=false,towerHidden=false;
         bool cargoInside=true;             // some of the cargo hall shows through its doors
         bool terminalDoor=false,cipDoor=false;  // the ground floor shows through the open doors
         // True when no sight line from the eye reaches the box c +- h, 0..top.
@@ -153,6 +154,7 @@ private:
                 v.apronHidden=v.hidden(eye,{-5.5f,.5f},{46.5f,13.5f},8);   // baggage trains and bridges
                 v.hangarHidden=v.hidden(eye,{-61,-18},{14,12},11);
                 v.cargoHidden=v.hidden(eye,{55,-2},{14,14},7);
+                v.towerHidden=v.hidden(eye,{66.5f,-26},{5.5f,5.5f},19);
                 v.garageHidden=v.hidden(eye,{-63,23},{16,18},12);
                 v.terminalDoor=v.frontage&&!v.terminalOpen&&!v.cipOpen;
                 v.cipDoor=v.terminalDoor&&eye.x>-30;   // farther west the CIP door is seen edge-on, a few pixels wide
@@ -179,13 +181,13 @@ private:
     // Phase 2 state, written only by update() and reset().
     double clock_=0;  // s since start or F8
     FlightOps flights_;Windsock windsock_;Fountain fountain_;EntranceFlags flags_;
-    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;AirportLife life_;glm::vec3 eye_{0};
+    PatrolDrone drone_;CargoShutters shutters_;TowerRadar radar_;AirportLife life_;TowerCrew crew_;glm::vec3 eye_{0};
     motion::EasedValue barrier_{kBarrierOpen,kBarrierOpen-kBarrierClosed,kBarrierTravel};
     bool showPaths_=false;
     void resetMotion(){
         clock_=0;flights_.reset();fountain_.reset();drone_.reset();radar_.reset();
         barrier_.snap(kBarrierOpen);showPaths_=false;
-        windsock_.update(0);flags_.update(0);shutters_.update(0);life_.update(0);
+        windsock_.update(0);flags_.update(0);shutters_.update(0);life_.update(0);crew_.reset();crew_.update(0,0,flights_);
     }
     void drawMotion() const {
         if(!view_.followHidden)TaxiCircuit::drawFollowMe(flights_.car(),flights_.carWheelAngle(),flights_.beacon());
@@ -201,6 +203,7 @@ private:
         drone_.draw();
         shutters_.draw();
         radar_.draw();
+        if(!view_.towerHidden)place(at(TowerCrew::kTower.x,TowerCrew::kTower.z),[&]{crew_.draw(eye_-TowerCrew::kTower);});
         place(at(-4.8f,47.1f),[&]{barrier();});
         fountain_.draw();
         // People, bags, vehicles: each is drawn exactly when the place it is in is drawn.
@@ -452,11 +455,8 @@ private:
         place(at(39,-15.5f,90),[]{serviceTruck(2);});
         place(at(-48,-2),[]{serviceTruck(1);});
         place(at(37,6,180),[]{serviceTruck(3);});
-        // Side route connects the hangar without cutting through parking stalls.
-        box(-44*sx_,.045f,18.5f*sz_,3,.09f,39);
-        box(-53*sx_,.045f,0,21,.09f,3);
-        box(-53*sx_,.045f,-3*sz_,4,.09f,6);
-        box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
+        // Plain paving: the strip along the east fence and the step from the service road to the terminal.
+        color(.47f,.52f,.50f);box(78.5f*sx_,.05f,16*sz_,1.8f,.10f,62);
         box(34*sx_,.045f,9*sz_,4,.09f,3);
         {MatrixScope m;glScalef(sx_,1,sz_);interior_.drawForecourt();}
         color(.46f,.51f,.49f);box(-66,.05f,6,10,.1f,9);

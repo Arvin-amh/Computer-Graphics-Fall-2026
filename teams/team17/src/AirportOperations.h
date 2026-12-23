@@ -1,6 +1,7 @@
 #pragma once
 #include "InteriorProps.h"
 #include "Hangar.h"
+#include "TowerCrew.h"
 #include <array>
 namespace team17 {
 // Cargo and tower use one plan for their visible openings and collision boxes.
@@ -69,21 +70,28 @@ public:
         color(.79f,.82f,.77f);box(0,.2f,0,10,.4f,10);
         color(.70f,.75f,.72f);box(0,8.1f,-2,4,15.4f,.25f);for(int side:{-1,1}){
             box(side*2,8.1f,0,.25f,15.4f,4);box(side*1.45f,8.1f,2,1.1f,15.4f,.25f);}
-        box(0,9.25f,2,1.8f,13.1f,.25f); // entrance lintel; actual ground-level opening below
+        // Entrance lintel over the ground-level opening; above it the shaft has a glass
+        // front (TowerCrew.h) held by three transoms, so the riding lift can be seen.
+        box(0,3.0f,2,1.8f,.6f,.25f);box(0,15.67f,2,1.8f,.26f,.25f);
+        color(.46f,.55f,.56f);for(float y:{6.4f,9.5f,12.6f})box(0,y,2,1.8f,.12f,.16f);
         color(.16f,.31f,.36f);box(-.83f,1.55f,2.4f,.08f,2.3f,.8f); // open entrance leaf
         label("CONTROL TOWER","STAFF / LIFT",0,2.9f,2.18f,3.6f);
-        // Static Phase 1 elevator: ground cab, guide rails and upper landing doors.
-        color(.42f,.51f,.53f);box(0,.44f,-.7f,1.6f,.08f,1.8f);box(0,1.65f,-1.65f,1.6f,2.4f,.08f);
-        for(int side:{-1,1}){box(side*.83f,1.65f,-.7f,.06f,2.4f,1.9f);box(side*1.05f,8,-1.8f,.06f,15.2f,.06f);}
-        box(0,2.9f,-.7f,1.75f,.08f,2);color(.18f,.31f,.35f);box(1.1f,1.45f,.45f,.16f,.45f,.08f);
-        color(.85f,.69f,.28f);box(1.1f,1.5f,.50f,.06f,.06f,.025f);
-        color(.86f,.87f,.78f);box(1,15.7f,0,10,.3f,9);box(1,18.95f,0,10,.3f,9);
+        // Fixed parts of the lift: guide rails, ground landing wall and call button.
+        // The cab, its doors and the riders move, see TowerCrew.h.
+        color(.42f,.51f,.53f);for(int side:{-1,1}){box(side*1.05f,8,-1.2f,.06f,15.2f,.06f);box(side*1.365f,1.65f,1.2f,1.02f,2.5f,.08f);}
+        box(0,3.05f,1.2f,3.75f,.3f,.08f);
+        color(.18f,.31f,.35f);box(1.15f,1.45f,1.26f,.16f,.45f,.05f);
+        color(.85f,.69f,.28f);box(1.15f,1.5f,1.30f,.06f,.06f,.025f);
+        TowerCrew::drawBench();
+        // Control room floor, left open where the lift comes up, and roof.
+        color(.86f,.87f,.78f);box(-2.45f,15.7f,0,3.1f,.3f,9);box(3.45f,15.7f,0,5.1f,.3f,9);
+        box(0,15.7f,-2.775f,1.8f,.3f,3.45f);box(0,15.7f,2.75f,1.8f,.3f,3.5f);box(1,18.95f,0,10,.3f,9);
         for(int side:{-1,1}){color(.68f,.75f,.73f);box(1+side*4.85f,16.2f,0,.15f,.7f,9);box(1,16.2f,side*4.35f,10,.7f,.15f);}
         for(float x:{-3.85f,-1.45f,1.0f,3.45f,5.85f})for(int side:{-1,1}){color(.75f,.81f,.77f);box(x,17.5f,side*4.35f,.08f,2.0f,.08f);}
         // Lift head enclosure and clearly marked upper landing, clear of consoles.
-        color(.55f,.63f,.62f);box(-.95f,17,0,.10f,2.3f,2.2f);box(.95f,17,0,.10f,2.3f,2.2f);box(0,17.9f,1.05f,2,.5f,.1f);
-        color(.27f,.38f,.42f);box(-.43f,16.95f,1.05f,.82f,2.2f,.06f);box(.43f,16.95f,1.05f,.82f,2.2f,.06f);
-        label("LIFT","GROUND / TOWER",0,18.15f,1.12f,2.3f);
+        color(.55f,.63f,.62f);for(int side:{-1,1})box(side*.95f,17.32f,0,.10f,2.95f,2.2f);
+        box(0,17.32f,-1.07f,1.8f,2.95f,.06f);box(0,18.33f,1.05f,2,.94f,.1f);
+        label("LIFT","GROUND / TOWER",0,17.95f,1.12f,2.0f);
         for(float x:{-1.5f,1.0f,3.5f})at(x,15.85f,-2.75f,[&]{
             color(.21f,.30f,.33f);box(0,.72f,0,2.2f,.20f,.95f);box(0,.34f,-.2f,1.9f,.68f,.35f);
             for(int side:{-1,1})at(side*.5f,.8f,0,[]{InteriorProps::monitor();
